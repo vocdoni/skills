@@ -1,5 +1,21 @@
 # @vocdoni/skills
 
+## 0.6.0
+
+### Minor Changes
+
+- [#86](https://github.com/vocdoni/skills/pull/86) [`3597b04`](https://github.com/vocdoni/skills/commit/3597b041b5b5c3b90a44b0de2e54c9d744c0b748) Thanks [@p4u](https://github.com/p4u)! - agentic-dev 0.4.0 adds a `model-router` agent that resolves the four model roles (auditor, strong, standard, fast) from the models and agents available when a delivery starts, with a reason and a fallback for each, and re-routes a role when its model fails, times out or returns empty reports. `scripts/model-inventory.sh` lists gateway models, what each alias resolves to and the installed agent files, and `references/model-catalog.md` records which model families may fill which role. An npx install gets the skill, the script and the catalog; the agent is Claude Code plugin-only.
+
+- [#81](https://github.com/vocdoni/skills/pull/81) [`a9115f9`](https://github.com/vocdoni/skills/commit/a9115f9819ed80ef2b84055ce5170fd69ebe6e2f) Thanks [@altergui](https://github.com/altergui)! - The agentic-dev subagent-driven-development skill now compares a design, and the code it builds on, against well-known implementations before proposing it.
+
+- [#60](https://github.com/vocdoni/skills/pull/60) [`751b1cb`](https://github.com/vocdoni/skills/commit/751b1cb08d637566a7d6c184277cf1ba151781ef) Thanks [@elboletaire](https://github.com/elboletaire)! - Removes the `vocdoni-stripe` plugin and its `stripe-subscription` skill. saas-backend has retired subscription plans in favour of pay-per-process wallet billing, and with only a couple of developers touching Stripe, a shared skill is not worth maintaining. If you installed skills with `npx @vocdoni/skills`, remove the old copy with `npx @vocdoni/skills uninstall stripe-subscription`; installing never removes a skill. Claude Code users can run `claude plugin uninstall vocdoni-stripe@vocdoni`.
+
+### Patch Changes
+
+- [#76](https://github.com/vocdoni/skills/pull/76) [`3c95065`](https://github.com/vocdoni/skills/commit/3c95065ad5f2cb7b4fe8baa6e7e3de6e8708286d) Thanks [@elboletaire](https://github.com/elboletaire)! - vocdoni-comments 0.2.0 adds a SessionStart hook that injects the comment-writing rules into every Claude Code session, so they apply when comments are written as one step of a coding task. The README now says that plugins enabled through a repo's `.claude/settings.json` still have to be installed by each contributor. vocdoni-contributing 0.5.0 declares vocdoni-comments as a dependency, so Claude Code installs both together. Both plugins also register the hook for SubagentStart, so the rules reach subagents, which never receive a session's SessionStart context.
+
+- [#83](https://github.com/vocdoni/skills/pull/83) [`b3e0221`](https://github.com/vocdoni/skills/commit/b3e022183c74ae1fad4b36a088591017768578a8) Thanks [@elboletaire](https://github.com/elboletaire)! - vocdoni-contributing 0.6.0 makes the agent's opening line say whether the user asked for or reviewed the post. Posts the agent makes on its own (the tracking issue it opens before a PR, review-thread replies, anything from an unattended run) now state that the user has not asked for or reviewed them.
+
 ## 0.5.3
 
 ### Patch Changes
