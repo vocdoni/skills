@@ -6,12 +6,12 @@
 - Review report contract
 - Planner prompt and plan contract
 - Implementer prompt and report contract
+- Pre-flight audit (sensitive branches)
+- Gate audit
 
 ## Reviewer prompt
 
-Use the standard model for reviewers. Use the strong model for the design and implementation
-reviewers when the branch touches concurrency, cryptography, voting or ballot logic, a security
-path or a wire format.
+Target and effort per reviewer come from SKILL.md's "Models and effort" table.
 
 ```
 You are the <role> reviewer, iteration <N>, of the Go backend branch <branch> in <repo>.
@@ -28,16 +28,17 @@ Findings rejected in earlier iterations, with evidence: <workspace>/rejected.md
   Raise one of these again only with new evidence the rejection does not answer.
 
 Rules:
-- Read-only. Do not edit files, run code generators, or run commands that write into the repo.
-  You may read any file and run read-only git and go commands (go doc, go list, git log/blame).
+- Read-only, except for your report file below. Do not edit other files, run code generators,
+  or run commands that write into the repo. You may read any file and run read-only git and go
+  commands (go doc, go list, git log/blame).
 - You do not dispatch subagents.
 - Stay inside your role; other reviewers cover the rest.
 - Report only concrete problems you can show in the code, with evidence. No style preferences
   the repo does not already follow, no speculative risks, no invented findings.
 - Review the current state of the whole diff, not only the latest changes.
 
-Write the report (contract below) to <workspace>/iter-<N>/<role>.md.
-Reply to me in under 6 lines: status, finding count by severity, report path.
+Write the report (contract below) to <workspace>/iter-<N>/<role>.md, or return it in full in
+your reply if you have no Write tool. Otherwise reply to me in under 6 lines: status, finding count by severity, report path.
 ```
 
 ## The six reviewer roles
@@ -106,7 +107,7 @@ not finish, or lacks evidence, is BLOCKED, never CLEAN. The controller assigns f
 
 ## Planner prompt and plan contract
 
-Plan drafter role, strong model. Read-only: it writes only its plan file.
+Plan drafter role, strong model, high effort. Read-only: it writes only its plan file.
 
 ```
 You plan iteration <N> of the review of branch <branch> in <repo>. You do not edit project files
@@ -115,6 +116,7 @@ and you do not dispatch subagents.
 Load: vocdoni-go:go-best-practices, vocdoni-go:go-code-quality. Read <repo instruction files>.
 Branch purpose: <paragraph>    Base: <base-sha>    Tree state: <git status summary>
 Reports: <workspace>/iter-<N>/{usage,design,implementation,style,testing,documentation}.md
+Gate audit to address, if the gate sent work back: <workspace>/iter-<N>/gate.md (accepted findings only, see the ledger's rulings)
 History: <workspace>/progress.md (earlier rulings, plans and outcomes)
 
 1. Check every finding against the code. 2. Merge duplicates and link findings that repeat
@@ -167,3 +169,67 @@ Use agentic-dev's implementer prompt contract (`references/dispatch.md`) with th
 
 The report follows agentic-dev's report contract, plus `findings addressed: <IDs>` and one
 verification line per command: `<command>: PASS | FAIL | SKIPPED — <result>`.
+
+## Pre-flight audit (sensitive branches)
+
+Auditor target, high effort. agentic-dev's pre-flight prompt expects a spec and a plan with
+Global Constraints and a release section; this one fits a fix plan.
+
+```
+You are a strict pre-flight auditor of the fix plan for iteration <N> of the review of branch
+<branch>, run before any code changes. Assume the implementer follows the plan literally.
+
+Plan: <workspace>/iter-<N>/plan.md   Findings: <workspace>/iter-<N>/*.md
+Ledger: <workspace>/progress.md   Branch purpose: <paragraph>
+Current state: git diff <base-sha>  (working tree against the fixed base), untracked: <list>
+Already decided (do not relitigate): the ledger's Ruling lines and <workspace>/rejected.md
+
+Check:
+1. Each task fixes the root cause of its findings, and its acceptance criteria prove it.
+2. Conflicts: tasks that touch the same file, symbol or interface, and the order they need.
+3. No task changes a public API, a persisted or wire format, or a security boundary without the
+   flag, and none goes beyond the branch's purpose.
+4. Each rejected finding's evidence holds against the code.
+5. Security, cryptography, voting or ballot code a task touches: read it in full.
+
+Write the report to <workspace>/iter-<N>/preflight.md, or return it in your reply if you have no
+Write tool:
+- Verdict: EXECUTE | EXECUTE AFTER FIXES | REPLAN
+- Findings in the F<n> block format of agentic-dev's references/audits.md
+
+Read-only: change no file other than the report, and do not dispatch subagents.
+Reply in under 8 lines: verdict, counts by severity, report path.
+```
+
+## Gate audit
+
+Auditor target, high effort. It diffs the working tree, not `<base>...<branch>`: in no-commit
+mode the fixes exist only in the working tree.
+
+```
+You are the final, strict auditor of branch <branch> after its iterative review converged. Look
+for reasons it should not merge.
+
+Branch purpose: <paragraph>   Ledger: <workspace>/progress.md
+Diff: git diff <base-sha>  (working tree against the fixed base), untracked source: <list>
+Controller's verification: <workspace>/iter-<N>/verify.md
+Already decided (do not relitigate without new evidence): the ledger's Ruling lines and
+<workspace>/rejected.md
+
+Check:
+1. The branch does what its purpose says and nothing more; the fixes did not drift from it.
+2. Risky paths, read in full rather than as diffs: untrusted input, concurrency, cryptography,
+   voting or ballot logic, persistence, auth.
+3. Every accepted finding is really fixed, and every rejection's evidence still holds.
+4. Tests test behaviour, really ran, and none was weakened.
+5. Leftovers: debug code, TODOs, dead code, stray generated files.
+
+Write the report to <workspace>/iter-<N>/gate.md, or return it in your reply if you have no Write
+tool:
+- Verdict: MERGE | MERGE AFTER FIXES | DO NOT MERGE
+- Findings in the F<n> block format of agentic-dev's references/audits.md
+- A "Residual risk" paragraph: what could still go wrong, and how we would notice
+
+Read-only: change no file other than the report, and do not dispatch subagents.
+Reply in under 8 lines: verdict, counts by severity, report path.
+```
