@@ -88,9 +88,11 @@ Tooling we use internally for our own development workflow. Nothing stops you fr
 
 | Skill                  | What it covers |
 | ---------------------- | -------------- |
-| `subagent-driven-development` | How the main session runs any multi-step change that will be merged: size the work (spike / bounded / architectural), write and audit a spec, have a plan drafted and pre-flight audited, dispatch one subagent per task with a strict prompt contract, review every diff, run a whole-branch gate audit, then merge and release only on the owner's OK. An auditor model, the strongest one available, is the independent auditor and consultant; a ledger in `.delivery/` survives context compaction. The skill names model roles rather than models: `references/models.md` maps them to today's defaults (see that file for today's defaults), moves to newer versions as they ship, and picks a model with similar strengths when a default is unavailable. Ships audit and dispatch prompts, spec and plan templates, and `init-workspace.sh` / `task-brief.sh`. |
+| `subagent-driven-development` | How the main session runs any multi-step change that will be merged: size the work (spike / bounded / architectural), write and audit a spec, have a plan drafted and pre-flight audited, dispatch one subagent per task with a strict prompt contract, review every diff, run a whole-branch gate audit, then merge and release only on the owner's OK. An auditor model, the strongest one available, is the independent auditor and consultant; a ledger in `.delivery/` survives context compaction. The skill names model roles rather than models: `references/models.md` maps them to today's defaults, moves to newer versions as they ship, and picks a model with similar strengths when a default is unavailable. Ships audit and dispatch prompts, spec and plan templates, and `init-workspace.sh` / `task-brief.sh`. |
 
 The plugin also installs a **SessionStart hook** so the model loads the skill on its own for feature, refactor, protocol, migration, multi-repo, deploy and benchmark work, and resumes any unfinished `.delivery/` ledger in the current repo. The hook is Claude Code-only; an npx install gets the skill, which still triggers from its description.
+
+A **`model-router` agent** resolves the skill's four model roles from what can be dispatched right now (gateway models, alias targets and agent files, listed by `scripts/model-inventory.sh`), classifies each model with `references/model-catalog.md`, and gives every role a fallback. The router is a Claude Code plugin agent; an npx install gets the skill, the scripts and the catalog but not the agent, and resolves the roles by hand.
 
 ### 💬 `vocdoni-comments` — code comments
 
@@ -98,13 +100,17 @@ The plugin also installs a **SessionStart hook** so the model loads the skill on
 | ---------- | -------------- |
 | `comments` | How to write code comments (doc, inline, JSDoc): 1-3 lines per block that say the why or a constraint the code can't show, without restating code, narrating history or repeating documented flows, and with claims that match the code. `trim.md` shortens existing comments, either the blocks a branch added (`/comments trim`) or every long block in a project or folder (`/comments trim project [path]`; a plugin install namespaces them as `/vocdoni-comments:comments trim`), keeping anything only the comment said and reporting where each dropped piece lives. |
 
+The plugin also installs **SessionStart and SubagentStart hooks** that inject the `comments` body into every Claude Code session and into each subagent it starts, except read-only ones (`Explore`, `Plan`, `claude-code-guide`, `statusline-setup`) and forks, which already carry the session's copy. Subagents do not receive a session's SessionStart context, so without the second hook a delegated worker never sees the rules. The rules hold when comments are written as one step of a coding task and the skill's description never matches. The hook reads `skills/comments/SKILL.md` directly, so the skill is the only place to edit. `trim.md` still loads with the skill. The hook is Claude Code-only; an npx install gets the skill, which still triggers from its description.
+
 ### 📝 `vocdoni-contributing` — what the agent posts on the git host
 
 | Skill          | What it covers |
 | -------------- | -------------- |
 | `contributing` | The rules for everything the agent writes on GitHub or GitLab: an opening line naming the model and the user it acts for, no `Co-authored-by` trailer, every PR linked to an issue (found, or opened before the PR), an epic's PRs stacked on each other with `gh stack` and merged in one go, length limits and structure for PR/MR descriptions and issues, findings of about three sentences in reviews (nits marked "Nit:"), review threads it addresses answered and resolved, and reviews posted as reviews marked "Approve" or "Request changes". |
 
-The plugin also installs a **SessionStart hook** that injects the same `contributing` body into every Claude Code session, so the rules hold even when a PR is one step of a larger task and the skill's description never matches. The hook reads `skills/contributing/SKILL.md` directly, so the skill is the only place to edit. The hook is Claude Code-only; an npx install gets the skill, which still triggers from its description.
+The plugin also installs **SessionStart and SubagentStart hooks** that inject the same `contributing` body into every Claude Code session and into each subagent it starts, except read-only ones (`Explore`, `Plan`, `claude-code-guide`, `statusline-setup`) and forks, which already carry the session's copy. A subagent is told to leave the tracking issue and the PR to the session that delegated to it. Subagents do not receive a session's SessionStart context, so without the second hook a delegated worker never sees the rules. The rules hold even when a PR is one step of a larger task and the skill's description never matches. The hook reads `skills/contributing/SKILL.md` directly, so the skill is the only place to edit. The hook is Claude Code-only; an npx install gets the skill, which still triggers from its description.
+
+The plugin declares `vocdoni-comments` as a dependency: installing `vocdoni-contributing` in Claude Code also installs and enables `vocdoni-comments` at the same scope, and `vocdoni-comments` cannot be disabled while `vocdoni-contributing` is enabled. Updating from a version before 0.5.0 installs it too (Claude Code 2.1.319 or later), but does not re-enable a `vocdoni-comments` you had disabled: `vocdoni-contributing` then fails to load until you run `claude plugin enable vocdoni-comments@vocdoni`, or `claude plugin install vocdoni-comments@vocdoni` if the update could not fetch it. An npx install does not follow dependencies.
 
 ### 🤖 `pi-subagent` — delegate to Pi subagents
 
@@ -150,7 +156,7 @@ Iterating locally? Point the marketplace at a checkout instead:
 claude plugin marketplace add /path/to/skills
 ```
 
-To have a repo's contributors install the plugins, commit this as the repo's `.claude/settings.json`. Once a contributor trusts the folder, Claude Code registers the marketplace and enables these plugins:
+To have a repo's contributors use the plugins, commit this as the repo's `.claude/settings.json`. Once a contributor trusts the folder, Claude Code registers the marketplace and marks these plugins as enabled, but it does not download them:
 
 ```json
 {
@@ -163,6 +169,15 @@ To have a repo's contributors install the plugins, commit this as the repo's `.c
   }
 }
 ```
+
+Each contributor still installs them once per clone:
+
+```sh
+claude plugin install vocdoni-comments@vocdoni --scope project
+claude plugin install vocdoni-contributing@vocdoni --scope project
+```
+
+Use `--scope user` instead to cover every project on the machine. Until a plugin is installed it does not load at session start, so neither its skill nor its hook is there: `/reload-plugins` loads it for the current session only, and the `/plugin` **Errors** tab can list it as enabled but not installed.
 
 ### npx (any client that reads a skills directory)
 
@@ -179,8 +194,8 @@ npx @vocdoni/skills install --plugin integrator-sdk   # remote plugin, cloned on
 npx @vocdoni/skills install --plugin davinci-sdk      # full name (no vocdoni- prefix)
 npx @vocdoni/skills install --plugin agentic-dev        # skill only; the SessionStart hook is Claude Code plugin-only
 npx @vocdoni/skills install --plugin ui-style           # 'ui-style' → 'vocdoni-ui-style'
-npx @vocdoni/skills install --plugin comments           # 'comments' → 'vocdoni-comments'
-npx @vocdoni/skills install --plugin contributing       # 'contributing' → 'vocdoni-contributing'; skill only, the SessionStart hook is Claude Code plugin-only
+npx @vocdoni/skills install --plugin comments           # 'comments' → 'vocdoni-comments'; skill only, the hooks are Claude Code plugin-only
+npx @vocdoni/skills install --plugin contributing       # 'contributing' → 'vocdoni-contributing'; skill only, the hooks are Claude Code plugin-only
 
 # A single skill, looked up across plugins
 npx @vocdoni/skills install go-modern
@@ -219,6 +234,8 @@ claude plugin update vocdoni-sdk@vocdoni
 claude plugin update davinci-sdk@vocdoni
 claude plugin update vocdoni-integrator-sdk@vocdoni
 claude plugin update vocdoni-go@vocdoni
+claude plugin update vocdoni-internal-oauth@vocdoni
+claude plugin update vocdoni-ui-style@vocdoni
 claude plugin update agentic-dev@vocdoni
 claude plugin update vocdoni-comments@vocdoni
 claude plugin update vocdoni-contributing@vocdoni
@@ -230,6 +247,12 @@ Updates apply to new sessions; in a running session, run `/reload-plugins`. Run 
 From inside a session you can do the same with `/plugin`: on the **Marketplaces** tab, select `vocdoni` and choose **Update marketplace** to update every plugin you installed from it, or **Enable auto-update** to have Claude Code update them in the background at the start of each session.
 
 A plugin only updates when its `version` changes, so an unreleased change on `main` does not reach installed users until the plugin is released (see [Releasing](./CONTRIBUTING.md#releasing)).
+
+#### A skill or hook is not loading
+
+- `claude plugin list` must show the plugin, enabled, at the version in this repo: adding the marketplace installs nothing, and each plugin is installed on its own.
+- A plugin enabled only by a repo's `.claude/settings.json` is not downloaded; install it as shown under [Install](#claude-code).
+- Type `/` in a session and look for `/vocdoni-comments:comments` and `/vocdoni-contributing:contributing`. The `/plugin` **Errors** tab says why a plugin failed to load.
 
 ### npx
 
@@ -269,13 +292,14 @@ Copy the skill directories again over the old ones, or `git pull` if you symlink
 │   │   └── …
 │   ├── agentic-dev/                    # skill + SessionStart hook (hooks/)
 │   │   └── …
-│   ├── vocdoni-comments/
+│   ├── vocdoni-comments/               # skill + session/subagent hooks (hooks/)
 │   │   └── …
-│   ├── vocdoni-contributing/           # skill + SessionStart hook (hooks/)
+│   ├── vocdoni-contributing/           # skill + session/subagent hooks (hooks/)
 │   │   └── …
 │   └── claude-pi-subagent/             # nested marketplace (pi-agent-tools)
 │       └── plugins/pi-subagent/        # MCP server plugin + agents — see its README
 ├── bin/install.js                      # npx CLI (zero deps, Node ≥ 18)
+├── test/                               # node:test suites for the CLI and the plugin hooks
 ├── package.json                        # Published as @vocdoni/skills
 ├── README.md
 ├── CONTRIBUTING.md                     # Authoring guide
