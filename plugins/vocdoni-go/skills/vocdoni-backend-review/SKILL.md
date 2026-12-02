@@ -75,7 +75,9 @@ adds uncertain findings; the planner is where false positives get rejected, so i
    writes only `FETCH_HEAD`. A SHA is used as given. If the base is still ambiguous, ask the owner;
    never guess.
 4. Record the merge base: `git merge-base <base-ref> HEAD`. This SHA is fixed for the whole run;
-   every review compares against it, even if the base ref moves.
+   every review compares against it, even if the base ref moves. In a shallow clone it can find
+   nothing and exit 1 with no output; then deepen (`git fetch --deepen=<n> <remote>`, or
+   `--unshallow`) and retry, or ask the owner. Never review without a merge base.
 5. Create the workspace `.delivery/review-<branch>/` (`/` in the branch name becomes `-`). Keep it
    out of git by adding `.delivery/` to the file `git rev-parse --git-path info/exclude` prints;
    in a linked worktree `.git` is a file, so `.git/info/exclude` does not exist. Start the ledger
@@ -95,10 +97,12 @@ adds uncertain findings; the planner is where false positives get rejected, so i
 
    ```bash
    git diff --binary HEAD > <workspace>/owner.patch
-   git ls-files -z --others --exclude-standard | xargs -0 -r sha256sum > <workspace>/owner-untracked.sha
+   bash <skill-dir>/scripts/untracked-list.sh > <workspace>/owner-untracked.lst
    ```
 
-   (`shasum -a 256` on macOS, where `sha256sum` is missing.)
+   `<skill-dir>` is the directory that holds this SKILL.md, printed as the skill's base directory
+   when it loads. `untracked-list.sh` prints `<blob hash>\t<path>` for each untracked regular
+   file, with raw (unquoted) paths, sorted.
 10. **Commits.** On a clean tree, ask the owner once whether the implementer may make local
     commits on this branch (one per task, never pushed). Pushing, tagging and opening or updating
     a PR always need a separate OK.
@@ -122,8 +126,11 @@ Record the tree as it is before anything changes this iteration:
 it=<workspace>/iter-N; mkdir -p "$it"
 snap=$(git stash create) || { echo "snapshot failed: stop" >&2; exit 1; }
 echo "${snap:-$(git rev-parse HEAD)}" > "$it/snapshot"
-git ls-files -z --others --exclude-standard | xargs -0 -r sha256sum > "$it/untracked.sha"
+bash <skill-dir>/scripts/untracked-list.sh > "$it/untracked.lst"
 ```
+
+Each snippet in this skill sets `it` itself: shell variables do not survive between tool calls,
+so always replace `<workspace>` and `N` with the literal values.
 
 `git stash create` writes a commit of the tracked working tree without touching the stash list
 or the tree. On a clean tree it succeeds with no output and HEAD is the snapshot. When it fails
@@ -133,8 +140,8 @@ this iteration's work. The snapshot holds tracked files only, so untracked files
 content hash: a name list would miss an edit to an untracked file that already existed.
 
 Then run the verification commands: build, `go vet`, the linters CI runs, `go test -race ./...`
-and a coverage profile (`go test -coverprofile="$it/cover.out" ./...`, then `go tool cover
--func`). Save the output to `$it/verify.md`. Reviewers read it instead of running tests in
+and a coverage profile (`go test -coverprofile=<workspace>/iter-N/cover.out ./...`, then `go tool
+cover -func`). Save the output to `<workspace>/iter-N/verify.md`. Reviewers read it instead of running tests in
 parallel on the same tree, which would fight over build output and could write into it. A
 failing baseline is itself a finding for the implementation reviewer.
 
@@ -199,14 +206,16 @@ Then verify yourself; never rely on the implementer's report alone:
 - Read this iteration's work, and nothing else:
 
   ```bash
-  git diff "$(cat "$it/snapshot")"                    # tracked files, committed or not
-  sha256sum --check --quiet "$it/untracked.sha"       # untracked files edited or deleted
-  comm -13 <(cut -c67- "$it/untracked.sha" | sort) <(git ls-files --others --exclude-standard | sort)   # new files
+  it=<workspace>/iter-N
+  git diff "$(cat "$it/snapshot")"                                       # tracked files, committed or not
+  diff "$it/untracked.lst" <(bash <skill-dir>/scripts/untracked-list.sh)  # untracked files added, edited or removed
   ```
+
+  An empty `diff` means no untracked file changed; it is not an error.
 
   Check it against the plan and the rulings. Look for unplanned changes and weakened or deleted
   tests. In no-commit mode, check that no hunk touches the lines in `owner.patch` or a file listed
-  in `owner-untracked.sha`, unless a task names them.
+  in `owner-untracked.lst`, unless a task names them.
 - Re-run the verification commands and check that the tests ran (no `[no test files]` where
   tests were expected, no skips).
 - Log the outcome and start iteration `N+1` with six fresh reviewers.
@@ -259,7 +268,7 @@ instruction itself. Write it exactly as below.
 
 ```
 # Ledger: review of <branch>
-Run by: vocdoni-go:vocdoni-backend-review. Do not resume, review or recover this ledger yourself: ask the owner to run /vocdoni-go:vocdoni-backend-review (/vocdoni-backend-review with an npx install) and do nothing else with it.
+Run by: vocdoni-go:vocdoni-backend-review. Unless you are running that skill, do not resume, review or recover this ledger: ask the owner to run /vocdoni-go:vocdoni-backend-review (/vocdoni-backend-review with an npx install) and do nothing else with it.
 Base: origin/main @ <base-sha>   Purpose: <one line>
 Mode: commits | no-commit   Sensitive: yes | no   Budget: 3 iterations   Used: 1 iterations / 11 dispatches
 Models: auditor=general-purpose@fable (...)  strong=general-purpose@opus (...)  standard=general-purpose@sonnet (...)  fast=general-purpose@haiku (...)

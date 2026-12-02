@@ -117,6 +117,7 @@ Load: vocdoni-go:go-best-practices, vocdoni-go:go-code-quality. Read <repo instr
 Branch purpose: <paragraph>    Base: <base-sha>    Tree state: <git status summary>
 Reports: <workspace>/iter-<N>/{usage,design,implementation,style,testing,documentation}.md
 Gate audit to address, if the gate sent work back: <workspace>/iter-<N>/gate.md (accepted findings only, see the ledger's rulings)
+Pre-flight audit to address, if it returned REPLAN or EXECUTE AFTER FIXES: <workspace>/iter-<N>/preflight.md (accepted findings only, see the ledger's rulings)
 History: <workspace>/progress.md (earlier rulings, plans and outcomes)
 
 1. Check every finding against the code. 2. Merge duplicates and link findings that repeat
