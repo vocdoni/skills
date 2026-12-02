@@ -51,7 +51,7 @@ This is a **remote plugin**: the skill lives in the [vocdoni-integrator-sdk repo
 
 ### 🗳️ `vocdoni-sdk` — legacy Vochain SDK
 
-**Legacy.** [`@vocdoni/sdk`][sdk] is the client of the Vochain `/v2` API, which [`vocdoni-sequencer`][sequencer] now serves in place of the archived `vocdoni-node`. Install it only to maintain existing `@vocdoni/sdk` code; new integrations use `vocdoni-integrator-sdk` above.
+**Legacy.** [`@vocdoni/sdk`][sdk] is the client of the Vochain `/v2` API, which `vocdoni-sequencer` now serves in place of the archived `vocdoni-node`. Install it only to maintain existing `@vocdoni/sdk` code; new integrations use `vocdoni-integrator-sdk` above.
 
 | Skill                      | What it covers                                                                                          |
 | -------------------------- | ------------------------------------------------------------------------------------------------------- |
@@ -78,7 +78,7 @@ Tooling we use internally for our own development workflow. Nothing stops you fr
 
 | Skill               | What it covers |
 | ------------------- | -------------- |
-| `vocdoni-sequencer` | [`vocdoni-sequencer`][sequencer] (`voconed`), the single-node Vochain behind saas-backend that replaced `vocdoni-node`: what changed for consumers of the `/v2` API (removed routes, no anonymous voting or Census3, ballots validated at submission), running it locally with Postgres, and why it has nothing to do with the Davinci sequencer. |
+| `vocdoni-sequencer` | `vocdoni-sequencer` (`voconed`), the single-node Vochain behind saas-backend that replaced `vocdoni-node`: what changed for consumers of the `/v2` API (removed routes, no anonymous voting or Census3, ballots validated at submission), running it locally with Postgres, and why it has nothing to do with the Davinci sequencer. |
 
 ### 🔑 `vocdoni-internal-oauth` — staff sign-in for internal tools
 
@@ -335,7 +335,6 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for the skill format, naming rules, and
 [sdk]: https://github.com/vocdoni/vocdoni-sdk
 [davinci-sdk]: https://github.com/vocdoni/davinci-sdk
 [integrator-sdk]: https://github.com/vocdoni/vocdoni-integrator-sdk
-[sequencer]: https://github.com/vocdoni/vocdoni-sequencer
 [oauth]: https://github.com/vocdoni/oauth
 [vocdoni]: https://vocdoni.io
 [pi]: https://www.npmjs.com/package/@earendil-works/pi-coding-agent

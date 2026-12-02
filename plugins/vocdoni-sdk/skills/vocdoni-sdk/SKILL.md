@@ -11,7 +11,7 @@ description: Legacy. Use this skill when maintaining existing code that uses the
 > [[vocdoni-sequencer]], which replaced the archived vocdoni-node. It keeps the `/v2` API, with
 > these breaks:
 >
-> - **`@vocdoni/sdk` 0.8.2 and older break on paginated and count calls.** They call
+> - **`@vocdoni/sdk` 0.8.3 and older break on paginated and count calls.** They call
 >   `/accounts/page/`, `/accounts/count`, `/elections/page/{page}`, `/elections/{id}/votes/count`,
 >   `/chain/transactions/page/` and similar, which now answer 410 (code 4067). 0.9.0 and newer use
 >   `?page=` queries: upgrade. The full list is in the [[vocdoni-sequencer]] skill's

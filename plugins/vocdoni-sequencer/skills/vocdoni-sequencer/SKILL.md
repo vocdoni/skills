@@ -83,7 +83,8 @@ costExponent 10000 greater than 8          # only when minTotalCost > 0
 with `minTotalCost > 0`, so old SDKs' inert default of 10000 still works on elections without a
 minimum. A plaintext ballot below a minimum is rejected at submission (`invalid vote: min value
 underflow 0`, `invalid vote: min total cost underflow: 1`); an encrypted one is accepted and then
-skipped at the tally with only a debug log, so nothing reports it.
+skipped at the tally: only the tally's Info log counts it as skipped (the reason is debug-only),
+and no error reaches the voter or the API.
 See [[vocdoni-ballot-protocol]] for the full ballot model.
 
 **8. Vote resends are decided by the vote record.** Resending the signed vote that currently
