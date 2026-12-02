@@ -1,6 +1,8 @@
 /**
  * recipes/token-census.ts
  *
+ * LEGACY, NO LONGER WORKS: the Census3 service is shut down.
+ *
  * Create an election whose voters are holders of an on-chain ERC20/721 token,
  * using Census3 to materialise the merkle census.
  *

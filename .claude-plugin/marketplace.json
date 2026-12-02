@@ -69,10 +69,20 @@
     {
       "name": "vocdoni-sdk",
       "source": "./plugins/vocdoni-sdk",
-      "description": "Exhaustive reference for the Vocdoni SDK (@vocdoni/sdk): client setup, accounts, every census type, all election variants (approval/ranked/multichoice/budget/quadratic), anonymous (ZK) voting, CSP, and Census3, with copy-pasteable runnable recipes.",
-      "version": "0.1.0",
+      "description": "Legacy reference for the Vocdoni SDK (@vocdoni/sdk), the client of the Vochain /v2 API, kept to maintain existing code: client setup, accounts, census types, election variants and CSP voting, plus the ballot protocol the chain enforces. New integrations use vocdoni-integrator-sdk.",
+      "version": "0.2.0",
       "category": "sdk",
-      "tags": ["vocdoni", "voting", "elections", "sdk", "census3", "zk", "blockchain"],
+      "tags": ["vocdoni", "voting", "elections", "sdk", "legacy", "vochain", "ballot-protocol"],
+      "license": "AGPL-3.0-or-later",
+      "homepage": "https://github.com/vocdoni/skills"
+    },
+    {
+      "name": "vocdoni-sequencer",
+      "source": "./plugins/vocdoni-sequencer",
+      "description": "The Vochain as it runs today: vocdoni-sequencer (voconed), the single-node chain behind the Vocdoni SaaS API that replaced vocdoni-node. What changed for /v2 API consumers, how to run it locally, and how it differs from Davinci.",
+      "version": "0.1.0",
+      "category": "engineering",
+      "tags": ["vocdoni", "vochain", "voconed", "sequencer", "blockchain", "voting"],
       "license": "AGPL-3.0-or-later",
       "homepage": "https://github.com/vocdoni/skills"
     },
@@ -80,7 +90,7 @@
       "name": "davinci-sdk",
       "source": "./plugins/davinci-sdk",
       "description": "Reference for the Vocdoni Davinci SDK (@vocdoni/davinci-sdk): the high-level DavinciSDK facade for the zk-based voting protocol — create-process, encrypted (ElGamal + zk-SNARK) voting, every census type (Merkle/dynamic/CSP/on-chain), ballot-mode configuration, lifecycle, and results, with runnable recipes and protocol grounding.",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "category": "sdk",
       "tags": ["vocdoni", "davinci", "voting", "elections", "sdk", "zk", "homomorphic-encryption", "blockchain"],
       "license": "AGPL-3.0-or-later",

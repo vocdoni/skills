@@ -1,9 +1,27 @@
 ---
 name: vocdoni-sdk
-description: Use this skill whenever the user is building, debugging, or asking questions about code that uses the Vocdoni SDK (`@vocdoni/sdk`) — the TypeScript/JavaScript library for the Vocdoni voting protocol. Triggers on imports from `@vocdoni/sdk`, mentions of VocdoniSDKClient, VocdoniCensus3Client, creating elections, voting on Vocdoni, Vochain, census creation (PlainCensus/WeightedCensus/CspCensus/TokenCensus/StrategyCensus), election variants (approval / ranked / multichoice / budget / quadratic), anonymous (ZK) voting, CSP-based voting, token-gated censuses via Census3, faucet/account bootstrap, EnvOptions.DEV/STG/PROD, or any prompt like "how do I create a poll", "vote on this election", "get election results", "token holder census" in a context where Vocdoni is in play. Even when the user names only a high-level intent ("I want quadratic voting", "anonymous voting"), load this skill — the SDK has specific class/method shapes the agent must use and is unlikely to recall accurately without consulting it.
+description: Legacy. Use this skill when maintaining existing code that uses the legacy Vocdoni SDK (`@vocdoni/sdk`), the TypeScript client of the Vochain `/v2` API, once served by vocdoni-node and now by vocdoni-sequencer. Triggers on imports from `@vocdoni/sdk`, VocdoniSDKClient, EnvOptions.DEV/STG/PROD, Vochain accounts and the faucet, census classes (PlainCensus/WeightedCensus/CspCensus), election variants (approval / ranked / multichoice / budget / quadratic), CSP voting and reading results through this SDK. Anonymous (ZK) voting and Census3 (VocdoniCensus3Client, TokenCensus) no longer work on the chain. New integrations do not use this SDK: they build on the Vocdoni Integrator SDK (`@vocdoni/api-client`, `@vocdoni/api-voting`) against the SaaS API, covered by the vocdoni-integrator-sdk skill.
 ---
 
 # Vocdoni SDK
+
+> **Legacy.** Use this skill to maintain existing `@vocdoni/sdk` code; do not start new work on it.
+> New integrations build on [[vocdoni-integrator-sdk]], which talks to the Vocdoni SaaS API
+> (saas-backend) rather than to the chain. The chain this SDK talks to is now served by
+> [[vocdoni-sequencer]], which replaced the archived vocdoni-node. It keeps the `/v2` API, with
+> these breaks:
+>
+> - **`@vocdoni/sdk` 0.8.3 and older break on paginated and count calls.** They call
+>   `/accounts/page/`, `/accounts/count`, `/elections/page/{page}`, `/elections/{id}/votes/count`,
+>   `/chain/transactions/page/` and similar, which now answer 410 (code 4067). 0.9.0 and newer use
+>   `?page=` queries: upgrade. The full list is in the [[vocdoni-sequencer]] skill's
+>   `references/removed-routes.md`.
+> - **Anonymous (ZK) voting** is rejected at election creation, and `/siks/*` and
+>   `/chain/info/circuit` return 410.
+> - **Census3** is shut down, so `VocdoniCensus3Client`, `TokenCensus` and `StrategyCensus` fail.
+>
+> `references/anonymous.md`, `references/census3.md` and their recipes are kept only to read old
+> code.
 
 The `@vocdoni/sdk` TypeScript/JavaScript library is the official client for the [Vocdoni voting protocol](https://docs.vocdoni.io). It lets an application:
 

@@ -7,6 +7,12 @@ description: Use this skill whenever the user is building, debugging, or asking 
 
 The TypeScript SDK for **Davinci**, Vocdoni's zk-based voting protocol. It runs private, verifiable elections where ballots are **homomorphically encrypted** (ElGamal) and accompanied by **zk-SNARK validity proofs**, collected and aggregated off-chain by a **sequencer**, with canonical state and results anchored in **Ethereum smart contracts**.
 
+> **Not the Vochain sequencer.** In this skill "the sequencer" is the Davinci node,
+> `vocdoni/davinci-node` (once named `vocdoni-sequencer`). The current `vocdoni/vocdoni-sequencer`
+> repo is a different thing: the single-node Vochain (`voconed`) behind the Vocdoni SaaS API, covered
+> by [[vocdoni-sequencer]]. If a task names `voconed`, the Vochain `/v2` API or saas-backend, it is
+> not about Davinci.
+
 The SDK ships a single high-level facade, **`DavinciSDK`**, that orchestrates all of this. Almost every task goes through it. Lower-level services (`ProcessRegistryService`, the sequencer/census REST clients, the crypto primitives) exist and are reachable, but you reach for them only when the facade doesn't cover a case.
 
 This is the entry point. Read the section matching the task, load the matching `references/` file for the exhaustive API, and lift a `recipes/` file when you need a complete working flow.

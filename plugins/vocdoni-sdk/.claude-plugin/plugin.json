@@ -1,7 +1,7 @@
 {
   "name": "vocdoni-sdk",
-  "version": "0.1.0",
-  "description": "Vocdoni SDK (@vocdoni/sdk) reference skill. Teaches an AI agent the full surface of the Vocdoni voting SDK — client setup, accounts, census types, election creation, all voting variants (approval/ranked/multichoice/quadratic/budget), anonymous (ZK) voting, CSP, and Census3 token-based censuses — with copy-pasteable code recipes.",
+  "version": "0.2.0",
+  "description": "Legacy reference skill for the Vocdoni SDK (@vocdoni/sdk), the TypeScript client of the Vochain /v2 API, kept to maintain existing code: client setup, accounts, census types, election variants and CSP voting, with recipes. Anonymous (ZK) voting and Census3 no longer work on the chain, now served by vocdoni-sequencer. Also ships the ballot protocol skill: the on-chain ballot and results model the sequencer enforces. New integrations use the vocdoni-integrator-sdk plugin.",
   "author": {
     "name": "Vocdoni",
     "url": "https://vocdoni.io"
@@ -17,8 +17,7 @@
     "voting",
     "elections",
     "census",
-    "census3",
-    "anonymous-voting",
-    "zk"
+    "legacy",
+    "ballot-protocol"
   ]
 }
