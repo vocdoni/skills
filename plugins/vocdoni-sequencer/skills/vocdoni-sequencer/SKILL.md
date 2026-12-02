@@ -55,9 +55,13 @@ fails with `census origin not compatible`. Census3 is down (its host answers 404
 `GET /censuses/export` and `POST /censuses/import`. Election and account metadata keep the
 vocdoni-node routes and CIDs, but the node stores the documents in Postgres instead of IPFS.
 
-**5. No faucet, no wallet API.** `GET /open/claim/{to}` and `/wallet/*` return 410. Tokens come
-from accounts funded at genesis, which sign faucet packages (`vochain.GenerateFaucetPackage`) for
-the accounts they fund. saas-backend does this for every organization it creates.
+**5. No faucet, and most of the wallet API is gone.** `GET /open/claim/{to}`,
+`GET /wallet/bootstrap`, `POST /wallet/election` and `GET /wallet/transfer/{dstAddress}/{amount}`
+return 410. `POST /wallet/add/{privateKey}` still works (200 with `{token, address}` and
+deprecation headers), because `@vocdoni/sdk` calls it before creating a census; census creation is
+not broken. Tokens come from accounts funded at genesis, which sign faucet packages
+(`vochain.GenerateFaucetPackage`) for the accounts they fund. saas-backend does this for every
+organization it creates.
 
 **6. Plaintext ballots are validated at submission.** In an election without encrypted votes, a
 ballot the tally would skip is now rejected when sent, and the error message carries
@@ -77,7 +81,9 @@ costExponent 10000 greater than 8          # only when minTotalCost > 0
 
 `costExponent` is the plain integer power in `sum(v^costExponent)`. The cap of 8 applies only
 with `minTotalCost > 0`, so old SDKs' inert default of 10000 still works on elections without a
-minimum. Below a minimum, the tally reports `min value underflow` or `min total cost underflow`.
+minimum. A plaintext ballot below a minimum is rejected at submission (`invalid vote: min value
+underflow 0`, `invalid vote: min total cost underflow: 1`); an encrypted one is accepted and then
+skipped at the tally with only a debug log, so nothing reports it.
 See [[vocdoni-ballot-protocol]] for the full ballot model.
 
 **8. Vote resends are decided by the vote record.** Resending the signed vote that currently

@@ -8,9 +8,14 @@ description: Legacy. Use this skill when maintaining existing code that uses the
 > **Legacy.** Use this skill to maintain existing `@vocdoni/sdk` code; do not start new work on it.
 > New integrations build on [[vocdoni-integrator-sdk]], which talks to the Vocdoni SaaS API
 > (saas-backend) rather than to the chain. The chain this SDK talks to is now served by
-> [[vocdoni-sequencer]], which replaced the archived vocdoni-node and keeps the same `/v2` API,
-> minus two features:
+> [[vocdoni-sequencer]], which replaced the archived vocdoni-node. It keeps the `/v2` API, with
+> these breaks:
 >
+> - **`@vocdoni/sdk` 0.8.2 and older break on paginated and count calls.** They call
+>   `/accounts/page/`, `/accounts/count`, `/elections/page/{page}`, `/elections/{id}/votes/count`,
+>   `/chain/transactions/page/` and similar, which now answer 410 (code 4067). 0.9.0 and newer use
+>   `?page=` queries: upgrade. The full list is in the [[vocdoni-sequencer]] skill's
+>   `references/removed-routes.md`.
 > - **Anonymous (ZK) voting** is rejected at election creation, and `/siks/*` and
 >   `/chain/info/circuit` return 410.
 > - **Census3** is shut down, so `VocdoniCensus3Client`, `TokenCensus` and `StrategyCensus` fail.

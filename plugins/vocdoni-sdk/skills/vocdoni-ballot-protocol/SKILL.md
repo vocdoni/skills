@@ -71,7 +71,7 @@ Vote([0, 3, 1, 1])  cost = 0² + 3² + 1² + 1² = 11
 Old SDKs sent an inert default of `10000`. It is harmless while no cost rule applies, which is why the chain does not cap the exponent in general. It caps it only where it matters:
 
 - with `minTotalCost > 0`, a new election with `costExponent > 8` is rejected (`costExponent %d greater than 8`);
-- the max-cost check rejects a huge exponent through a cheap lower bound before computing the power.
+- the max-cost check rejects a ballot with any value ≥ 2 through a cheap lower bound before computing a huge power (with `costExponent 10000` and `maxTotalCost 1`, `[1,0,0]` passes and `[2,0,0]` fails).
 
 ## Where the rules are enforced
 
