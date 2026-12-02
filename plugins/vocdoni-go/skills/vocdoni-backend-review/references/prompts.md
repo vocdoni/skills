@@ -182,7 +182,8 @@ You are a strict pre-flight auditor of the fix plan for iteration <N> of the rev
 Plan: <workspace>/iter-<N>/plan.md   Findings: <workspace>/iter-<N>/*.md
 Ledger: <workspace>/progress.md   Branch purpose: <paragraph>
 Current state: git diff <base-sha>  (working tree against the fixed base), untracked: <list>
-Already decided (do not relitigate): the ledger's Ruling lines and <workspace>/rejected.md
+Already decided (do not relitigate without new evidence): the ledger's Ruling lines and
+<workspace>/rejected.md
 
 Check:
 1. Each task fixes the root cause of its findings, and its acceptance criteria prove it.

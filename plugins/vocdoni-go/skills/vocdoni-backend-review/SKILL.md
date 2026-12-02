@@ -42,9 +42,10 @@ Every subagent prompt names the skills it must load, the repo's instruction file
 ## Models and effort
 
 Dispatch each role to its target on the ledger's `Models:` line, as agentic-dev's
-`references/dispatch.md` says, and pass an explicit `effort` on every dispatch. Left out, every
-subagent runs at the session's effort, and the loop multiplies that cost by six reviewers per
-iteration.
+`references/dispatch.md` says, and pass an explicit `effort` on every dispatch to a
+`general-purpose@<alias>` target. Left out, that subagent runs at the session's effort, and the
+loop multiplies the cost by six reviewers per iteration. A named-agent target runs at the effort
+its definition sets: omit `effort` there, as `dispatch.md` omits `model`, so the agent file wins.
 
 | Role | Model role | Effort |
 |---|---|---|
@@ -64,33 +65,43 @@ adds uncertain findings; the planner is where false positives get rejected, so i
    agentic-dev's recovery procedure on it (`references/ledger.md`) and continue from its last
    entry instead of initializing again.
 3. **Base ref.** Take `$ARGUMENTS`, else the open PR's target (`gh pr view --json baseRefName`),
-   else the remote's default branch (`git symbolic-ref refs/remotes/origin/HEAD`). Fetch it first
-   (`git fetch <remote> <branch>`) and use the remote-tracking ref, `<remote>/<branch>`: a stale
-   local branch pulls other people's commits into every diff, and a clone may have no local copy
-   at all. A SHA or an explicit `<remote>/<branch>` is used as given. If the base is still
-   ambiguous, ask the owner; never guess.
+   else the base repository's default branch (`git ls-remote --symref <remote> HEAD`).
+   `<remote>` is the remote whose URL is the base repository (`git remote -v`); for a PR from a
+   fork that is not necessarily `origin`. Fetch the branch into an explicit ref, even when it was
+   given as `<remote>/<branch>`, and use that ref:
+   `git fetch <remote> +refs/heads/<branch>:refs/remotes/<remote>/<branch>`. A stale local branch
+   pulls other people's commits into every diff, and a single-branch or shallow clone has neither
+   a local copy nor `refs/remotes/<remote>/HEAD`; a plain `git fetch <remote> <branch>` there
+   writes only `FETCH_HEAD`. A SHA is used as given. If the base is still ambiguous, ask the owner;
+   never guess.
 4. Record the merge base: `git merge-base <base-ref> HEAD`. This SHA is fixed for the whole run;
    every review compares against it, even if the base ref moves.
-5. Read `git status`, `git diff --stat <base-sha>` and the commit log since the base. Work out the
+5. Create the workspace `.delivery/review-<branch>/` (`/` in the branch name becomes `-`). Keep it
+   out of git by adding `.delivery/` to the file `git rev-parse --git-path info/exclude` prints;
+   in a linked worktree `.git` is a file, so `.git/info/exclude` does not exist. Start the ledger
+   (section 5). Every workspace path below is under this directory.
+6. Read `git status`, `git diff --stat <base-sha>` and the commit log since the base. Work out the
    branch's purpose from the commits, the PR description and its linked issue. Every reviewer and
    the planner get this purpose; the loop never widens the branch's scope.
-6. Find the Go version (`go.mod`), the modules, the test commands and the CI gates
+7. Find the Go version (`go.mod`), the modules, the test commands and the CI gates
    (`.github/workflows/`, `Makefile`). These become the **verification commands**.
-7. Resolve the model roles as agentic-dev's phase 1 does (`references/models.md`), and whether
+8. Resolve the model roles as agentic-dev's phase 1 does (`references/models.md`), and whether
    the branch is sensitive.
-8. **Uncommitted changes.** If the tree is dirty, ask the owner, with AskUserQuestion, one of:
+9. **Uncommitted changes.** If the tree is dirty, ask the owner, with AskUserQuestion, one of:
    commit them first (recommended: the implementer's work stays separate from theirs), or
    proceed in no-commit mode, where fixes stay in the working tree next to the owner's edits.
    Never stash, reset or discard them yourself. In no-commit mode, save the owner's edits as they
-   are now (`git diff HEAD > <workspace>/owner.patch`, plus the untracked file list) so you can
-   later tell their lines from the implementer's.
-9. **Commits.** On a clean tree, ask the owner once whether the implementer may make local
-   commits on this branch (one per task, never pushed). Pushing, tagging and opening or updating
-   a PR always need a separate OK.
-10. Create the workspace `.delivery/review-<branch>/` (`/` in the branch name becomes `-`). Keep it
-    out of git by adding `.delivery/` to the file `git rev-parse --git-path info/exclude` prints;
-    in a linked worktree `.git` is a file, so `.git/info/exclude` does not exist. Start the ledger
-    (section 5).
+   are now, so you can later tell their lines from the implementer's:
+
+   ```bash
+   git diff --binary HEAD > <workspace>/owner.patch
+   git ls-files -z --others --exclude-standard | xargs -0 -r sha256sum > <workspace>/owner-untracked.sha
+   ```
+
+   (`shasum -a 256` on macOS, where `sha256sum` is missing.)
+10. **Commits.** On a clean tree, ask the owner once whether the implementer may make local
+    commits on this branch (one per task, never pushed). Pushing, tagging and opening or updating
+    a PR always need a separate OK.
 11. Tell the owner in a few lines: branch, base SHA, purpose as you understood it, verification
     commands, resolved models and efforts, and the iteration budget.
 
@@ -108,17 +119,22 @@ Keep only the summaries in your context.
 Record the tree as it is before anything changes this iteration:
 
 ```bash
-snap=$(git stash create); echo "${snap:-$(git rev-parse HEAD)}" > iter-N/snapshot
-git ls-files --others --exclude-standard > iter-N/untracked.txt
+it=<workspace>/iter-N; mkdir -p "$it"
+snap=$(git stash create) || { echo "snapshot failed: stop" >&2; exit 1; }
+echo "${snap:-$(git rev-parse HEAD)}" > "$it/snapshot"
+git ls-files -z --others --exclude-standard | xargs -0 -r sha256sum > "$it/untracked.sha"
 ```
 
 `git stash create` writes a commit of the tracked working tree without touching the stash list
-or the tree; on a clean tree it prints nothing and HEAD is the snapshot. `git diff $(cat
-iter-N/snapshot)` then shows exactly what changed since, in commits or in the working tree.
+or the tree. On a clean tree it succeeds with no output and HEAD is the snapshot. When it fails
+(an intent-to-add file from `git add -N` makes it exit with "Cannot save the current worktree
+state"), stop and ask the owner: falling back to HEAD would count all their uncommitted edits as
+this iteration's work. The snapshot holds tracked files only, so untracked files are recorded by
+content hash: a name list would miss an edit to an untracked file that already existed.
 
 Then run the verification commands: build, `go vet`, the linters CI runs, `go test -race ./...`
-and a coverage profile (`go test -coverprofile=iter-N/cover.out ./...`, then `go tool cover
--func`). Save the output to `iter-N/verify.md`. Reviewers read it instead of running tests in
+and a coverage profile (`go test -coverprofile="$it/cover.out" ./...`, then `go tool cover
+-func`). Save the output to `$it/verify.md`. Reviewers read it instead of running tests in
 parallel on the same tree, which would fight over build output and could write into it. A
 failing baseline is itself a finding for the implementation reviewer.
 
@@ -158,7 +174,13 @@ also reported to the owner. Ask the owner before any task that changes a public 
 or wire format, a security boundary, or goes beyond the branch's purpose.
 
 On a sensitive branch, run the pre-flight audit in `prompts.md` on the plan before implementing
-it, and rule on its findings the same way.
+it, and rule on its findings the same way. EXECUTE goes ahead. EXECUTE AFTER FIXES sends the
+accepted findings to the planner (SendMessage) for an amended plan, which you check against the
+rulings before implementing. REPLAN discards the plan and dispatches the planner again with
+`preflight.md`; a second REPLAN in the same iteration is a stall (section 4).
+
+Audit reports use agentic-dev's Critical / Important / Minor. Wherever this skill counts severities
+(reporting rejections to the owner, stalls, the final report), read them as CRITICAL / HIGH / LOW.
 
 ### D. Implement and verify
 
@@ -174,10 +196,17 @@ with SendMessage. Questions that change the approved plan's intent go to the own
 
 Then verify yourself; never rely on the implementer's report alone:
 
-- Read `git diff $(cat iter-N/snapshot)` and the files missing from `iter-N/untracked.txt`: that is
-  this iteration's work and nothing else. Check it against the plan and the rulings. Look for
-  unplanned changes and weakened or deleted tests. In no-commit mode, check that no hunk touches
-  the lines in `owner.patch`.
+- Read this iteration's work, and nothing else:
+
+  ```bash
+  git diff "$(cat "$it/snapshot")"                    # tracked files, committed or not
+  sha256sum --check --quiet "$it/untracked.sha"       # untracked files edited or deleted
+  comm -13 <(cut -c67- "$it/untracked.sha" | sort) <(git ls-files --others --exclude-standard | sort)   # new files
+  ```
+
+  Check it against the plan and the rulings. Look for unplanned changes and weakened or deleted
+  tests. In no-commit mode, check that no hunk touches the lines in `owner.patch` or a file listed
+  in `owner-untracked.sha`, unless a task names them.
 - Re-run the verification commands and check that the tests ran (no `[no test files]` where
   tests were expected, no skips).
 - Log the outcome and start iteration `N+1` with six fresh reviewers.
@@ -223,14 +252,14 @@ planning again. Two stalls in a row end the run as INCOMPLETE.
 `references/ledger.md`. The `Run by:` line and item `9.` matter: agentic-dev's SessionStart hook
 lists any ledger whose `- [ ] 9.` is unticked, so a fresh session finds an unfinished review.
 
-This skill only loads when the owner invokes it. If you find an unfinished review ledger and these
-instructions are not in your context (after a restart, or a compaction that dropped them), ask the
-owner to run `/vocdoni-go:vocdoni-backend-review` (`/vocdoni-backend-review` when installed with
-npx) and do nothing else with the review; step 2 of section 1 then resumes it.
+This skill only loads when the owner invokes it, so a session that finds the ledger without it
+never reads this file; it follows agentic-dev's recovery, which would start reviewing the
+iteration commits. The `Run by:` line is the only text that session sees, so it carries the
+instruction itself. Write it exactly as below.
 
 ```
 # Ledger: review of <branch>
-Run by: vocdoni-go:vocdoni-backend-review (the owner runs /vocdoni-go:vocdoni-backend-review to resume)
+Run by: vocdoni-go:vocdoni-backend-review. Do not resume, review or recover this ledger yourself: ask the owner to run /vocdoni-go:vocdoni-backend-review (/vocdoni-backend-review with an npx install) and do nothing else with it.
 Base: origin/main @ <base-sha>   Purpose: <one line>
 Mode: commits | no-commit   Sensitive: yes | no   Budget: 3 iterations   Used: 1 iterations / 11 dispatches
 Models: auditor=general-purpose@fable (...)  strong=general-purpose@opus (...)  standard=general-purpose@sonnet (...)  fast=general-purpose@haiku (...)
@@ -255,7 +284,8 @@ Status: CONVERGED
 Tick item 9 only on CONVERGED. A run that ends BLOCKED or INCOMPLETE leaves it unticked, so
 the next session sees it.
 
-Finding IDs are `I<iteration>-<reviewer>-<n>`, and `I<iteration>-gate-F<n>` for gate findings,
+Finding IDs are `I<iteration>-<reviewer>-<n>`, `I<iteration>-preflight-F<n>` for pre-flight
+findings and `I<iteration>-gate-F<n>` for gate findings,
 assigned by you when the reports arrive. The planner maps each to earlier findings it duplicates,
 so the ledger shows a finding's history.
 
