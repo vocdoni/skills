@@ -1,5 +1,7 @@
 # `references/census3.md` — Census3 (token-holder censuses)
 
+> **Legacy, no longer works.** The Census3 service is shut down. Kept only to read old code.
+
 Companion to the [[vocdoni-sdk]] skill. Use this when the user wants a census derived from on-chain token holdings — ERC20, ERC721, multi-token predicates ("(A OR B) AND C"), or any case involving `VocdoniCensus3Client`.
 
 ## What Census3 is

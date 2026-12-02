@@ -7,12 +7,13 @@ Curated [Agent Skills][skills-docs] from [Vocdoni][vocdoni], packaged as a **Cla
 claude plugin marketplace add vocdoni/skills
 
 # Building on Vocdoni? These are for you:
-claude plugin install vocdoni-sdk@vocdoni
-claude plugin install davinci-sdk@vocdoni
 claude plugin install vocdoni-integrator-sdk@vocdoni
+claude plugin install davinci-sdk@vocdoni
+claude plugin install vocdoni-sdk@vocdoni          # legacy: only to maintain existing @vocdoni/sdk code
 
 # Internal tooling we use at Vocdoni:
 claude plugin install vocdoni-go@vocdoni
+claude plugin install vocdoni-sequencer@vocdoni
 claude plugin install vocdoni-internal-oauth@vocdoni
 claude plugin install vocdoni-ui-style@vocdoni
 claude plugin install agentic-dev@vocdoni
@@ -34,12 +35,13 @@ claude plugin update agentic-dev@vocdoni   # repeat per installed plugin
 
 SDK references for anyone building voting on Vocdoni — clients, partners, and third-party developers.
 
-### 🗳️ `vocdoni-sdk` — Vocdoni voting SDK
+### 🧩 `vocdoni-integrator-sdk` — Vocdoni Integrator SDK
 
-| Skill                      | What it covers                                                                                          |
-| -------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `vocdoni-sdk`              | Exhaustive [`@vocdoni/sdk`][sdk] reference — client, accounts, census, all election variants, anonymous (ZK), CSP, Census3 — plus runnable recipes. |
-| `vocdoni-ballot-protocol`  | The on-chain data model the SDK serialises into: ballot encoding, results matrix, parameter semantics. |
+| Skill            | What it covers                                                                                          |
+| ---------------- | ------------------------------------------------------------------------------------------------------- |
+| `vocdoni-integrator-sdk` | The [Integrator SDK][integrator-sdk] packages — `@vocdoni/api-client`, `@vocdoni/api-voting`, `@vocdoni/react-providers`, `@vocdoni/react-components`, `@vocdoni/ballot`: CSP auth flow, vote relay, ballot building, and React integration, with runnable recipes. It talks to the Vocdoni SaaS API (saas-backend), never to the chain directly. |
+
+This is a **remote plugin**: the skill lives in the [vocdoni-integrator-sdk repo][integrator-sdk] and is cloned (or pulled) on demand by the npx CLI — pass `--offline` to skip fetching and use the cached clone.
 
 ### 🔐 `davinci-sdk` — Vocdoni Davinci (zk voting) SDK
 
@@ -47,13 +49,14 @@ SDK references for anyone building voting on Vocdoni — clients, partners, and 
 | ------------- | ------------------------------------------------------------------------------------------------------- |
 | `davinci-sdk` | The [`@vocdoni/davinci-sdk`][davinci-sdk] facade — create a process, cast encrypted (ElGamal + zk-SNARK) votes, every census type (Merkle/dynamic/CSP/on-chain), ballot-mode configuration, lifecycle, and results — plus protocol grounding and runnable recipes. |
 
-### 🧩 `vocdoni-integrator-sdk` — Vocdoni Integrator SDK
+### 🗳️ `vocdoni-sdk` — legacy Vochain SDK
 
-| Skill            | What it covers                                                                                          |
-| ---------------- | ------------------------------------------------------------------------------------------------------- |
-| `vocdoni-integrator-sdk` | The [Integrator SDK][integrator-sdk] packages — `@vocdoni/api-client`, `@vocdoni/api-voting`, `@vocdoni/react-providers`, `@vocdoni/react-components`: CSP auth flow, vote relay, ballot building, and React integration, with runnable recipes. |
+**Legacy.** [`@vocdoni/sdk`][sdk] is the client of the Vochain `/v2` API, which [`vocdoni-sequencer`][sequencer] now serves in place of the archived `vocdoni-node`. Install it only to maintain existing `@vocdoni/sdk` code; new integrations use `vocdoni-integrator-sdk` above.
 
-This is a **remote plugin**: the skill lives in the [vocdoni-integrator-sdk repo][integrator-sdk] and is cloned (or pulled) on demand by the npx CLI — pass `--offline` to skip fetching and use the cached clone.
+| Skill                      | What it covers                                                                                          |
+| -------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `vocdoni-sdk`              | [`@vocdoni/sdk`][sdk] reference — client, accounts, census, election variants, CSP — plus runnable recipes. Anonymous (ZK) voting and Census3 are kept only to read old code: the chain no longer supports them. |
+| `vocdoni-ballot-protocol`  | The ballot and results data model the chain enforces: ballot encoding, results matrix, parameter semantics, which rules are checked at submission and which at tally. Applies to `@vocdoni/sdk` vote types and to the Integrator SDK's `ballotProtocol` alike. |
 
 Building the voting UI itself? [`vocdoni-ui-style`](#-vocdoni-ui-style--vocdoni-look-and-feel) (listed under the team skills) carries the product look of the Vocdoni app, including the white-label accent for an organization's own color.
 
@@ -70,6 +73,12 @@ Tooling we use internally for our own development workflow. Nothing stops you fr
 | `go-best-practices`  | Rob Pike's *Go Proverbs* — idiomatic & architectural defaults.            |
 | `go-code-quality`    | Production checklist: domain types, error contracts, context, goroutines. |
 | `go-modern`          | Version-aware modern Go syntax. Reads `go.mod` to pick the right target.  |
+
+### ⛓️ `vocdoni-sequencer` — the Vochain today
+
+| Skill               | What it covers |
+| ------------------- | -------------- |
+| `vocdoni-sequencer` | [`vocdoni-sequencer`][sequencer] (`voconed`), the single-node Vochain behind saas-backend that replaced `vocdoni-node`: what changed for consumers of the `/v2` API (removed routes, no anonymous voting or Census3, ballots validated at submission), running it locally with Postgres, and why it has nothing to do with the Davinci sequencer. |
 
 ### 🔑 `vocdoni-internal-oauth` — staff sign-in for internal tools
 
@@ -137,10 +146,11 @@ More plugins (`vocdoni-typescript`, `vocdoni-solidity`, …) will land under `pl
 claude plugin marketplace add vocdoni/skills
 
 # Install all current plugins
-claude plugin install vocdoni-sdk@vocdoni
-claude plugin install davinci-sdk@vocdoni
 claude plugin install vocdoni-integrator-sdk@vocdoni
+claude plugin install davinci-sdk@vocdoni
+claude plugin install vocdoni-sdk@vocdoni   # legacy
 claude plugin install vocdoni-go@vocdoni
+claude plugin install vocdoni-sequencer@vocdoni
 claude plugin install vocdoni-internal-oauth@vocdoni
 claude plugin install vocdoni-ui-style@vocdoni
 claude plugin install agentic-dev@vocdoni
@@ -233,6 +243,7 @@ claude plugin update vocdoni-sdk@vocdoni
 claude plugin update davinci-sdk@vocdoni
 claude plugin update vocdoni-integrator-sdk@vocdoni
 claude plugin update vocdoni-go@vocdoni
+claude plugin update vocdoni-sequencer@vocdoni
 claude plugin update vocdoni-internal-oauth@vocdoni
 claude plugin update vocdoni-ui-style@vocdoni
 claude plugin update agentic-dev@vocdoni
@@ -281,7 +292,9 @@ Copy the skill directories again over the old ones, or `git pull` if you symlink
 │   ├── vocdoni-go/
 │   │   ├── .claude-plugin/plugin.json
 │   │   └── skills/<skill>/SKILL.md
-│   ├── vocdoni-sdk/
+│   ├── vocdoni-sdk/                    # legacy
+│   │   └── …
+│   ├── vocdoni-sequencer/
 │   │   └── …
 │   ├── davinci-sdk/
 │   │   └── …
@@ -322,6 +335,7 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for the skill format, naming rules, and
 [sdk]: https://github.com/vocdoni/vocdoni-sdk
 [davinci-sdk]: https://github.com/vocdoni/davinci-sdk
 [integrator-sdk]: https://github.com/vocdoni/vocdoni-integrator-sdk
+[sequencer]: https://github.com/vocdoni/vocdoni-sequencer
 [oauth]: https://github.com/vocdoni/oauth
 [vocdoni]: https://vocdoni.io
 [pi]: https://www.npmjs.com/package/@earendil-works/pi-coding-agent

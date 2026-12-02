@@ -1,6 +1,8 @@
 /**
  * recipes/anonymous-vote.ts
  *
+ * LEGACY, NO LONGER WORKS: vocdoni-sequencer rejects anonymous elections at creation.
+ *
  * Anonymous voting using zero-knowledge proofs. Each voter registers a Secret
  * Identity Key (SIK) and submits an AnonymousVote; the chain verifies the
  * voter is in the census and hasn't voted before, without learning who they are.

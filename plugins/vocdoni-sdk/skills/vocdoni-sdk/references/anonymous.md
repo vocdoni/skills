@@ -1,5 +1,7 @@
 # `references/anonymous.md` — Anonymous (ZK) voting
 
+> **Legacy, no longer works.** vocdoni-sequencer rejects anonymous elections at creation; see [[vocdoni-sequencer]]. Kept only to read old code.
+
 Companion to the [[vocdoni-sdk]] skill. Use this when the election should hide *who voted for what* using zero-knowledge proofs. Read `voting.md` and `census.md` first for the baseline; this builds on both.
 
 ## When to use anonymous voting
