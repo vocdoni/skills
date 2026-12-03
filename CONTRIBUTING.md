@@ -155,7 +155,7 @@ PRs run CI (`.github/workflows/ci.yml`). It fails when the pi-subagent `dist/ser
 
 There are two channels, and they update differently:
 
-- **Claude Code marketplace.** Users install from this repo's `main` branch. An installed plugin updates only when its `version` changes, so bump the plugin you changed in its `plugins/<plugin>/.claude-plugin/plugin.json` **and** in its `.claude-plugin/marketplace.json` entry, in the same PR. Merging to `main` is the release. These bumps are manual; Changesets never touches plugins.
+- **Claude Code marketplace.** Users install from this repo's `main` branch. An installed plugin updates only when its `version` changes (a remote plugin with no version anywhere, like `davinci-sdk`, follows its repo's commits), so bump the plugin you changed in its `plugins/<plugin>/.claude-plugin/plugin.json` **and** in its `.claude-plugin/marketplace.json` entry, in the same PR. Merging to `main` is the release. These bumps are manual; Changesets never touches plugins.
 - **npm (`npx @vocdoni/skills`).** The package bundles every local plugin, the CLI and the README. It is versioned with [Changesets](https://github.com/changesets/changesets).
 
 ### Adding a changeset
