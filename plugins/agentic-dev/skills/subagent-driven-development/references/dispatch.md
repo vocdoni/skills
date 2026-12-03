@@ -36,7 +36,9 @@ exception is security-sensitive code, which starts at the strong model.
 
 ## Dispatching to a target
 
-Read the role's target from the `Models:` line and dispatch it one of two ways:
+Read the role's target from the `Models:` line and dispatch it one of two ways. Either way, pass
+the role's level from the `Effort:` line as `effort` ([models.md](models.md#the-effort-line)):
+left out, the subagent thinks as hard as the session.
 
 | Target | `subagent_type` | `model` |
 |---|---|---|
