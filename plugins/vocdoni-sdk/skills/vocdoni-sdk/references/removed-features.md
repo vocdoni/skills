@@ -93,4 +93,4 @@ The chain is now [[vocdoni-sequencer]]. A removed route answers HTTP 410 with AP
 **Do instead:**
 
 - Update the CSP to the V2 salt (see `references/csp.md`).
-- Or pin `@vocdoni/sdk` 0.9.x. Legacy `OFF_CHAIN_CA` still works on 0.10.0 with a deprecation warning, and the chain plans to reject it.
+- Or pin `@vocdoni/sdk` 0.9.x. The chain still accepts legacy `OFF_CHAIN_CA` elections (what 0.9.x creates) with a deprecation warning, and plans to reject them.
