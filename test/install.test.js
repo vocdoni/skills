@@ -383,6 +383,20 @@ describe('CLI end to end', () => {
     assert.equal(fs.existsSync(dest), false);
   });
 
+  test('install --force replaces a dangling symlink, and uninstall removes one', () => {
+    const dest = path.join(tmpDir('dangling'), 'skills');
+    fs.mkdirSync(dest, { recursive: true });
+    const link = path.join(dest, 'go-modern');
+    fs.symlinkSync(path.join(dest, 'gone'), link, 'dir');
+    const r = runCli(['install', 'go-modern', '--dest', dest, '--force', '--offline']);
+    assert.equal(r.status, 0, r.stderr);
+    assert.equal(fs.lstatSync(link).isDirectory(), true);
+    fs.rmSync(link, { recursive: true });
+    fs.symlinkSync(path.join(dest, 'gone'), link, 'dir');
+    assert.match(runCli(['uninstall', 'go-modern', '--dest', dest]).stdout, /1 removed/);
+    assert.throws(() => fs.lstatSync(link));
+  });
+
   test('uninstall removes an installed skill', () => {
     const dest = path.join(tmpDir('uninstall'), 'skills');
     assert.equal(runCli(['install', 'go-modern', '--dest', dest, '--offline']).status, 0);

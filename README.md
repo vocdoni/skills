@@ -277,7 +277,7 @@ npx @vocdoni/skills@latest install --plugin agentic-dev --force   # one plugin
 
 Pin `@latest`, or npx may reuse an older cached copy of the CLI. Remote plugins such as `vocdoni-integrator-sdk` and `davinci-sdk` are re-fetched on every run unless you pass `--offline`.
 
-Installed with `--symlink` from a checkout? `git pull` in that checkout is enough; the links already point at the updated files. Remote plugins are the exception: a `davinci-sdk` link into `plugins/davinci-sdk/` breaks once that directory is gone, so reinstall it with `npx @vocdoni/skills@latest install --plugin davinci-sdk --force`.
+Installed with `--symlink` from a checkout? `git pull` in that checkout is enough; the links already point at the updated files. Remote plugins are the exception: a `davinci-sdk` link into `plugins/davinci-sdk/` breaks once that directory is gone, so reinstall it from the checkout with `node bin/install.js install --plugin davinci-sdk --symlink --force`.
 
 ### Manual
 

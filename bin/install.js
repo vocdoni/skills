@@ -366,6 +366,16 @@ function ensureDir(dir, dryRun) {
   fs.mkdirSync(dir, { recursive: true });
 }
 
+// lstat, not existsSync: a dangling symlink (a skill whose source moved) still occupies the path.
+function pathTaken(p) {
+  try {
+    fs.lstatSync(p);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function rimrafSync(target) {
   fs.rmSync(target, { recursive: true, force: true });
 }
@@ -440,7 +450,7 @@ function cmdInstall(opts, plugins) {
   let skipped = 0;
   for (const s of chosen) {
     const dst = path.join(opts.dest, s.name);
-    if (fs.existsSync(dst)) {
+    if (pathTaken(dst)) {
       if (!opts.force) {
         process.stdout.write(`skip ${s.name} (already at ${dst}; use --force to overwrite)\n`);
         skipped++;
@@ -475,7 +485,7 @@ function cmdUninstall(opts) {
   let removed = 0;
   for (const name of opts.skills) {
     const dst = path.join(opts.dest, name);
-    if (!fs.existsSync(dst)) {
+    if (!pathTaken(dst)) {
       process.stdout.write(`skip ${name} (not at ${dst})\n`);
       continue;
     }
