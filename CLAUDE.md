@@ -96,7 +96,7 @@ npx vitest run test/path-safety.test.ts   # single test file
 - `SKILL.md` body: lead with the rule, then why, then how. Show code over prose. Cross-link related skills with `[[skill-name]]` (link liberally, even to skills not yet written). No emojis, no marketing language, no AI-tell phrasing.
 - A `SKILL.md` may use `!` directive lines that run a shell command at load time and substitute the output (see `go-modern`) — the result is injected, so the skill should not redo that work.
 - Optional per-skill subdirs: `references/` (loaded on demand), `examples/`, `scripts/`, `recipes/`.
-- License is AGPL-3.0-or-later for the marketplace and Vocdoni plugins; `pi-subagent` is MIT — keep each plugin's declared license consistent across its `plugin.json` and the marketplace entry.
+- License is AGPL-3.0-or-later for the marketplace and Vocdoni plugins; `pi-subagent` is MIT; the remote `vocdoni-integrator-sdk` entry follows its own repo (LGPL-3.0-or-later) — keep each plugin's declared license consistent across its `plugin.json` and the marketplace entry.
 
 ## Releasing
 
