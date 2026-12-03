@@ -9,10 +9,9 @@
  * your CSP requires.
  *
  * Requires a running CSP server reachable at CSP_URL with public key CSP_PUBKEY.
- * For a real reference implementation see https://github.com/vocdoni/blind-csp.
- *
- * SDK 0.10.0 creates OFF_CHAIN_CA_V2 elections, so the CSP must sign with the
- * V2 salt. vocdoni/blind-csp does not yet; its signatures fail on these elections.
+ * vocdoni/blind-csp (https://github.com/vocdoni/blind-csp) is the reference CSP,
+ * but it still uses the legacy salt, so its signatures fail on the OFF_CHAIN_CA_V2
+ * elections SDK 0.10.0 creates.
  */
 
 import { Wallet } from '@ethersproject/wallet';
@@ -75,15 +74,14 @@ async function main() {
   const sum = step0.response.reduce((acc, v) => +acc + +v, 0).toString();
   const step1 = (await voterClient.cspStep(1, [sum], step0.authToken)) as ICspFinalStepResponse;
 
-  // Get the blind signature on the voter's address: { signature, weight }.
+  // Blind signature on the voter's address: { signature, weight }. For a weighted
+  // vote pass the weight the CSP authorized, e.g. cspSign(voter.address, step1.token, 5n);
+  // cspVote reuses it.
   const cspSignature = await voterClient.cspSign(voter.address, step1.token);
 
   // Build and submit the CSP vote. The memo is optional, max 256 bytes.
   const cspVote = voterClient.cspVote(new Vote([0], 'optional memo, max 256 bytes'), cspSignature);
   const voteId = await voterClient.submitVote(cspVote);
-
-  // Weighted CSP: pass the weight the CSP authorized to cspSign, e.g.
-  // voterClient.cspSign(voter.address, step1.token, 5n).
 
   console.log(`Voted (id: ${voteId}). Verify: ${voterClient.explorerUrl}/verify/#/${voteId}`);
 
