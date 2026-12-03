@@ -366,7 +366,8 @@ function ensureDir(dir, dryRun) {
   fs.mkdirSync(dir, { recursive: true });
 }
 
-// lstat, not existsSync: a dangling symlink (a skill whose source moved) still occupies the path.
+// lstat, not existsSync: a dangling symlink (a skill whose source moved)
+// still occupies the path.
 function pathTaken(p) {
   try {
     fs.lstatSync(p);
