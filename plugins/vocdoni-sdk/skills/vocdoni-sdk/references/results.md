@@ -142,4 +142,3 @@ await waitFor(electionId, ElectionStatus.RESULTS);
 
 - `elections.md` — election creation, status transitions, lifecycle methods.
 - `voting.md` — submitting votes that contribute to these tallies.
-- `anonymous.md` — special caveat: vote IDs are not deterministic, pass `voteId` to check methods.

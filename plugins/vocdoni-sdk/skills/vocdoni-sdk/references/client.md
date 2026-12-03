@@ -39,7 +39,7 @@ new VocdoniSDKClient(opts: ClientOptions)
 | `wallet`      | `Wallet \| Signer \| RemoteSigner`            | `undefined`                          | The signer used for every transaction. Can be set/replaced later via `client.wallet = …`.                                            |
 | `electionId`  | `string`                                      | `undefined`                          | Pre-binds an election ID so vote/check methods don't need it on every call. Also settable via `client.setElectionId(id)`.            |
 | `api_url`     | `string`                                      | env default                          | Override the API base URL. Most users never need this.                                                                               |
-| `faucet`      | `Partial<FaucetOptions>`                      | env default                          | Override faucet token limit on dev/stg.                                                                                              |
+| `faucet`      | `Partial<FaucetOptions>`                      | env default                          | Override faucet `url` / `token_limit`.                                                                                              |
 | `tx_wait`     | `{ retry_time?: number; attempts?: number }`  | `{ retry_time: 5000, attempts: 6 }`  | Transaction-confirmation polling. Total wall-clock cap ≈ `retry_time * attempts`.                                                    |
 | `census`      | `{ async?: boolean; wait_time?: number; chunk?: number }` | `{ async: true, wait_time: 5000, chunk: 8192 }` | Tuning for census creation/publish — chunk size, async polling cadence.                                                              |
 
@@ -47,9 +47,9 @@ new VocdoniSDKClient(opts: ClientOptions)
 
 ```ts
 enum EnvOptions {
-  DEV  = 'dev',   // api: api-dev.vocdoni.net  | resets often, faucet auto-funds, fastest iteration
-  STG  = 'stg',   // api: api-stg.vocdoni.net  | stable testnet, RECOMMENDED for development
-  PROD = 'prod',  // api: api.vocdoni.io       | mainnet; faucet disabled; needs real tokens
+  DEV  = 'dev',   // testing; faucet auto-funds; recommended for development
+  STG  = 'stg',   // stable API, but its faucet (api-stg.faucet.vocdoni.net) fails TLS as of 2026-12; use DEV until fixed
+  PROD = 'prod',  // mainnet; faucet hands out only a small package, real budgets need a faucet package from a funded account
 }
 ```
 
@@ -60,6 +60,8 @@ Default URLs per env:
 | DEV    | `https://api-dev.vocdoni.net/v2` | `https://api-dev.faucet.vocdoni.net/v2` | `https://dev.explorer.vote` |
 | STG    | `https://api-stg.vocdoni.net/v2` | `https://api-stg.faucet.vocdoni.net/v2` | `https://stg.explorer.vote` |
 | PROD   | `https://api.vocdoni.io/v2`      | `https://api-faucet.vocdoni.io/v2`      | `https://explorer.vote`     |
+
+STG's faucet fails its TLS handshake as of 2026-12-03, so use DEV for testing. On PROD the faucet hands out only a small package; see `accounts.md`.
 
 `client.explorerUrl` returns the explorer URL for the active env — useful for links in logs (`{explorerUrl}/processes/show/#/{electionId}` and `{explorerUrl}/verify/#/{voteId}`).
 
@@ -72,7 +74,7 @@ Default URLs per env:
 | Browser provider via `Web3Provider`       | Frontend apps: MetaMask, WalletConnect, etc. Pass `provider.getSigner()`.                                    |
 | `VocdoniSDKClient.generateWalletFromData([user, hashedPassword])` | Deterministic wallet derived from arbitrary data (e.g., login + password hash). Useful when voters don't own a wallet — covered in `accounts.md`. |
 | `client.generateRandomWallet()`           | Mutates `client.wallet` to a fresh random wallet and returns the private key.                                |
-| `RemoteSigner`                            | When signing happens behind an HTTP API (Vocdoni's SaaS or your own). See "Remote signer" below.             |
+| `RemoteSigner`                            | When signing happens behind your own HTTP signer service. See "Remote signer" below.             |
 
 You can also swap the active signer at any time:
 
@@ -89,10 +91,10 @@ client.accountService    // AccountService
 client.electionService   // ElectionService
 client.voteService       // VoteService
 client.censusService     // CensusService
-client.anonymousService  // AnonymousService (ZK voting)
+client.anonymousService  // AnonymousService (anonymous voting, which the chain no longer supports)
 client.cspService        // CspService (blind-signature voting)
 client.chainService      // ChainService (chain data, txInfo, dateToBlock, etc.)
-client.faucetService     // FaucetService (dev/stg only)
+client.faucetService     // FaucetService (faucet HTTP client; no env gating)
 client.fileService       // FileService (calculateCID for IPFS)
 ```
 
@@ -113,13 +115,13 @@ client.electionId    // currently-bound election ID (or null)
 
 ## Remote signer
 
-For Vocdoni's SaaS (or any HTTP-based signer):
+`RemoteSigner` talks to an HTTP service that implements five routes: `/auth/login`, `/auth/refresh`, `/auth/addresses`, `/transactions` and `/transactions/message`. Vocdoni's SaaS can still log in but no longer signs (its `/transactions*` routes were removed in October 2026), so this only works against a service you run yourself. See `removed-features.md`.
 
 ```ts
 import { RemoteSigner } from '@vocdoni/sdk';
 
 const signer = new RemoteSigner({
-  url: 'https://saas.vocdoni.io',
+  url: SIGNER_URL, // your service that implements the routes above
   credentials: { email: 'me@example.com', password: '…' },
 });
 await signer.login(); // returns auth token; also refreshes internally
@@ -137,12 +139,12 @@ import { EnvOptions, VocdoniSDKClient } from '@vocdoni/sdk';
 
 const wallet = Wallet.createRandom();
 const client = new VocdoniSDKClient({
-  env: EnvOptions.STG, // start here unless you have a reason to use DEV or PROD
+  env: EnvOptions.DEV, // start here; PROD is mainnet
   wallet,
 });
 
-console.log(client.url);         // https://api-stg.vocdoni.net/v2
-console.log(client.explorerUrl); // https://stg.explorer.vote
+console.log(client.url);         // https://api-dev.vocdoni.net/v2
+console.log(client.explorerUrl); // https://dev.explorer.vote
 ```
 
 That's the only client setup most apps ever need. From here, go to:
