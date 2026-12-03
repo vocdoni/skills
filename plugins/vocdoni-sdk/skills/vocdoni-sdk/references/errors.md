@@ -66,9 +66,10 @@ Companion to the [[vocdoni-sdk]] skill. Use this when debugging a thrown error o
 | ---------------------------------------- | --------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
 | `cspStep` 4xx / 5xx                      | CSP refuses; the auth payload was wrong.                                                      | Read the CSP's docs; check `cspInfo()` for required schema.                       |
 | Vote rejected with "invalid signature"   | `CspCensus.publicKey` doesn't match what the CSP signed with.                                  | Re-confirm the public key; rebuild the election.                                  |
-| Votes fail signature verification on an election built with SDK 0.10.0 | The CSP signs with the legacy salt (`vocdoni/blind-csp`). | Move the CSP to the V2 salt (`csp.md`), or pin `@vocdoni/sdk` below 0.10.0 for legacy elections. |
+| Votes fail signature verification on an election built with SDK 0.10.0 | The CSP signs with the legacy salt (`vocdoni/blind-csp`). | Move the CSP to the V2 salt (`csp.md`), or pin `@vocdoni/sdk` 0.9.x for legacy elections. |
 | `cspSign` throws on later election       | Token expired or already used.                                                                | Re-run the full auth flow.                                                        |
 | `Invalid CSP signature: expected a hex string; pass the object returned by cspSign to cspVote instead` | `cspSign` result passed to `new CspVote`. | Pass the object to `client.cspVote`, or pass `.signature` to `new CspVote`.     |
+| `Invalid CSP signature: expected a hex string or the object returned by cspSign` | `client.cspVote` got an object without a string `signature`. | Pass the `cspSign` result unchanged, or a `{ signature, weight }` with a hex string. |
 | `Vote weight (X) does not match the weight signed by the CSP (Y)` | `cspVote` got a weight other than the one `cspSign` signed. | Pass the same weight to both, or omit it from `cspVote` to reuse the signed weight. |
 | `Vote weight must be an integer in the range [1, 2^160)` | Weight is 0, negative, fractional or too large. | Use a bigint in [1, 2^160). An explicit `0n` throws too.                        |
 

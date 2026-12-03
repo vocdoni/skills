@@ -15,7 +15,7 @@ Use cases: KYC-gated elections, allowlist memberships managed in a CRM, anti-Syb
 
 The SDK ships against [`vocdoni/blind-csp`](https://github.com/vocdoni/blind-csp); the wire shape is theirs.
 
-> **SDK 0.10.0 needs a CSP that uses the V2 salt.** Since 0.10.0, CSP elections are published as census origin `OFF_CHAIN_CA_V2`. The sequencer derives the salt as `keccak256(processID || weight as 32-byte big-endian)[:20]` and requires weight < 2^160. The reference `vocdoni/blind-csp` still uses the legacy salt (`processID[:20]`), so its signatures fail on these elections. saas-backend's CSP implements V2. The legacy `OFF_CHAIN_CA` origin is still accepted with a deprecation warning but is scheduled for rejection, so pin `@vocdoni/sdk` below 0.10.0 only to keep a legacy CSP working for now.
+> **SDK 0.10.0 needs a CSP that uses the V2 salt.** Since 0.10.0, CSP elections are published as census origin `OFF_CHAIN_CA_V2`. The sequencer derives the salt as `keccak256(processID || weight as 32-byte big-endian)[:20]` and requires weight < 2^160. The reference `vocdoni/blind-csp` still uses the legacy salt (`processID[:20]`), so its signatures fail on these elections. saas-backend's CSP implements V2. The legacy `OFF_CHAIN_CA` origin is still accepted with a deprecation warning but is scheduled for rejection, so pin `@vocdoni/sdk` 0.9.x only to keep a legacy CSP working for now.
 
 ## Creating a CSP-gated election
 

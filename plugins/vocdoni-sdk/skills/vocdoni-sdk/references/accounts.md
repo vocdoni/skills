@@ -4,7 +4,7 @@ Companion to the [[vocdoni-sdk]] skill. Use this when registering an account on 
 
 ## The mental model
 
-Every signer that wants to **create elections** must first register an account on the vochain. Voters don't need an account — they just need to be in the census. The fee for registration and for creating elections is paid in Vocdoni tokens. The faucet funds the account automatically on any env, but on PROD it hands out only a small package, so real budgets come out-of-band.
+Every signer that wants to **create elections** must first register an account on the vochain. Voters don't need an account — they just need to be in the census. The fee for registration and for creating elections is paid in Vocdoni tokens. The faucet funds the account automatically on any env (STG's is down, see [Faucet](#faucet)), but on PROD it hands out only a small package, so real budgets come out-of-band.
 
 ## Bootstrap a new account
 

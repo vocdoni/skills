@@ -24,7 +24,7 @@ The chain is now [[vocdoni-sequencer]]. A removed route answers HTTP 410 with AP
 **Do instead:**
 
 - Drop the flag.
-- For voter privacy, use a `CspCensus` with blind signatures (`references/csp.md`). This is what the Vocdoni SaaS calls anonymous voting.
+- For voter privacy, use a `CspCensus` with blind signatures (`csp.md`). This is what the Vocdoni SaaS calls anonymous voting.
 - To hide ballots until the end, add `secretUntilTheEnd`.
 - For ZK voting, use [[davinci-sdk]].
 
@@ -34,7 +34,7 @@ The chain is now [[vocdoni-sequencer]]. A removed route answers HTTP 410 with AP
 
 **What happens now:** these call `/chain/info/circuit` or `/siks/*`, which answer 410. `submitVote` on an anonymous election fails the same way.
 
-**Do instead:** delete the code paths. Use the CSP flow in `references/csp.md`.
+**Do instead:** delete the code paths. Use the CSP flow in `csp.md`.
 
 ## SIK options
 
@@ -74,7 +74,7 @@ The chain is now [[vocdoni-sequencer]]. A removed route answers HTTP 410 with AP
 
 - Code that used the `cspSign` result as a string must pass the object to `cspVote`, or read `.signature` from it. `new CspVote` still takes the string.
 - An explicit weight of `0n` now throws. Omit the weight to reuse the one the CSP signed.
-- Details and examples are in `references/csp.md`.
+- Details and examples are in `csp.md`.
 
 ## STG faucet
 
@@ -92,5 +92,5 @@ The chain is now [[vocdoni-sequencer]]. A removed route answers HTTP 410 with AP
 
 **Do instead:**
 
-- Update the CSP to the V2 salt (see `references/csp.md`).
+- Update the CSP to the V2 salt (see `csp.md`).
 - Or pin `@vocdoni/sdk` 0.9.x. The chain still accepts legacy `OFF_CHAIN_CA` elections (what 0.9.x creates) with a deprecation warning, and plans to reject them.
