@@ -36,9 +36,10 @@ exception is security-sensitive code, which starts at the strong model.
 
 ## Dispatching to a target
 
-Read the role's target from the `Models:` line and dispatch it one of two ways. Either way, pass
-the role's level from the `Effort:` line as `effort` ([models.md](models.md#the-effort-line)):
-left out, the subagent thinks as hard as the session.
+Read the role's target from the `Models:` line and dispatch it one of two ways. Pass the role's
+level from the `Effort:` line as `effort` ([models.md](models.md#the-effort-line)), except to an
+agent whose file sets its own `effort`: as with `model`, the agent's file wins. Left out, a
+subagent runs at its agent file's effort, or else at the session's.
 
 | Target | `subagent_type` | `model` |
 |---|---|---|

@@ -49,9 +49,9 @@ continue.
 This skill names **model roles**, not models, so it keeps working as new models ship. In phase 1
 the `model-router` agent that ships with this plugin resolves the four model roles from the
 models and agents available right now. Write its answer on the ledger's `Models:` line, and the
-thinking effort for each model role on the `Effort:` line next to it. Every dispatch sets both
-`model` and `effort` from those two lines, so an implementer does not think as hard as an
-auditor. [references/models.md](references/models.md) defines the lines and the defaults, and
+thinking effort for each model role on the `Effort:` line next to it. Every dispatch takes its
+target from the first and its `effort` from the second, so an implementer does not think as hard
+as an auditor. [references/models.md](references/models.md) defines the lines and the defaults, and
 how to resolve by hand when the router is not installed.
 [references/dispatch.md](references/dispatch.md) says how to dispatch each kind of target and
 when to re-route a role to its fallback.

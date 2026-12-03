@@ -92,10 +92,10 @@ above.
 
 ## The Effort line
 
-Effort is how hard a subagent thinks, set with the Agent tool's `effort`. Left out, every
-subagent thinks as hard as the session does, so on a high session a rename costs as much
-thinking as a gate audit, on every task and every fix round. The ledger records it per model
-role, next to `Models:`:
+Effort is how hard a subagent thinks, set with the Agent tool's `effort`. Left out, a subagent
+thinks as hard as its agent file says, or else as the session does, so on a high session a
+rename costs as much thinking as a gate audit, on every task and every fix round. The ledger
+records it per model role, next to `Models:`:
 
 ```
 Effort: auditor=high  strong=high  standard=medium  fast=low
@@ -104,12 +104,16 @@ Effort: auditor=high  strong=high  standard=medium  fast=low
 - Same grammar as the `Models:` line: `<role>=<level>`, two spaces apart, on one physical line.
   `<level>` is `low`, `medium`, `high`, `xhigh` or `max`.
 - Start from the Effort column of the table. An owner or repo rule that sets an effort wins, as
-  it does for models. Never write `max` unless the owner or the repo asks for it.
+  it does for models. Otherwise, if the session runs above `high`, raise the auditor and strong
+  roles to the session's level: the defaults save on implementers, never on audits. Never
+  write `max` unless the owner, the repo or the session's own level asks for it.
 - Write the line yourself when you copy the router's `Models:` line; the router does not set it.
   A re-route keeps the role's effort.
-- Every dispatch passes the role's level as `effort`, whatever the target kind
-  ([dispatch.md](dispatch.md#dispatching-to-a-target)). A skill built on this one states only
-  the roles whose effort it changes.
+- Every dispatch passes the role's level as `effort`, unless the target is an agent whose file
+  sets its own ([dispatch.md](dispatch.md#dispatching-to-a-target)). A skill built on this one
+  states only the roles whose effort it changes.
+- A change mid-delivery, at the owner's request or yours, gets a log line such as
+  `Effort change: standard medium -> high (owner asked)`, and the header line is updated.
 - If the harness cannot set effort per subagent, write `Effort: all=<session effort> (no
   per-agent effort)`.
 

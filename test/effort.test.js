@@ -28,8 +28,18 @@ function defaultEffortLine() {
   return `Effort: ${pairs.join('  ')}`;
 }
 
-// A git hook running this suite exports GIT_DIR and friends; keep them away from the temp repo.
-const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_')));
+// A git hook running this suite exports GIT_DIR and friends, and the user's git config may add
+// hooks of its own: run git with neither, in a temp HOME.
+const env = {
+  ...Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_'))),
+  HOME: fs.mkdtempSync(path.join(tmpRoot, 'home-')),
+  GIT_CONFIG_NOSYSTEM: '1',
+};
+
+function git(...args) {
+  const r = spawnSync('git', args, { env, encoding: 'utf8' });
+  assert.equal(r.status, 0, `git ${args.join(' ')}: ${r.stderr}`);
+}
 
 function effortLines(text) {
   return text.split('\n').filter((l) => l.startsWith('Effort: '));
@@ -50,10 +60,10 @@ test('the ledger example and the Effort line example use the models.md defaults'
 
 test('init-workspace.sh writes the default Effort line under Models', { skip: SKIP }, () => {
   const repo = fs.mkdtempSync(path.join(tmpRoot, 'repo-'));
-  spawnSync('git', ['init', '-q', repo], { env });
+  git('init', '-q', repo);
   // The script records HEAD, so the repo needs a commit.
-  spawnSync('git', ['-C', repo, '-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false',
-    'commit', '-q', '--allow-empty', '-m', 'init'], { env });
+  git('-C', repo, '-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false',
+    'commit', '-q', '--allow-empty', '-m', 'init');
   const spec = path.join(repo, 'docs/specs/2026-12-03-x-design.md');
   fs.mkdirSync(path.dirname(spec), { recursive: true });
   fs.writeFileSync(spec, '# X\n');
