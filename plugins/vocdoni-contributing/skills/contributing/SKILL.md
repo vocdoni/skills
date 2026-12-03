@@ -1,6 +1,6 @@
 ---
 name: contributing
-description: Use whenever starting work on a change in a repository, or writing or posting a pull request or merge request description, an issue, a code review, a review comment or a commit message, or answering review comments on a pull request, on GitHub, GitLab or any other git host, through gh, glab or the web, including as one step of a larger task, and when an epic issue needs several pull requests. Sets how to tie the work to an issue (find one, or open one before the PR), how to stack an epic's PRs on each other with gh stack instead of opening them all against the base branch, how to introduce yourself and say whether the user asked for or reviewed the post, length limits and structure for PRs, issues and reviews, how to post a review, and how to reply to and resolve the review threads you address.
+description: Use whenever starting work on a change in a repository, or writing or posting a pull request or merge request description, an issue, a code review, a review comment or a commit message, or answering review comments on a pull request, on GitHub, GitLab or any other git host, through gh, glab or the web, including as one step of a larger task, and when an epic issue needs several pull requests. Sets how to tie the work to an issue (find one, or open one before the PR), how to stack an epic's PRs on each other with gh stack instead of opening them all against the base branch, how to wire an epic (one sub-issue per PR, PRs that close them even when stacked, epic labels on issues and PRs, blocked-by for real dependencies), how to introduce yourself and say whether the user asked for or reviewed the post, length limits and structure for PRs, issues and reviews, how to post a review, and how to reply to and resolve the review threads you address.
 ---
 
 # Contributing
@@ -24,7 +24,7 @@ Don't add a `Co-authored-by` trailer for yourself to commits. The person running
 
 Every change that ends in a PR links to an issue, so the work can be found later and isn't done twice. When you start, look for one that already covers it: the issue the user named, one linked from the branch (a host development link, or a name like `58-fix-x`) or from its open PR, else a search of the repository's issues, closed ones included (`gh issue list --state all --search "<keywords>"`, `glab issue list --all --search "<keywords>"`). Reopen a fitting issue that was completed if the problem is back; if it was closed as not planned, tell the user before going on. If none fits, open one following the rules below just before you open the PR. When the work will not end in a PR, ask the user before opening an issue.
 
-Link the issue from the PR description: `Closes #N` when the PR finishes it, `Refs #N` when it is one part. When an issue exists but there is no PR, put the same line in the final commit message. Questions, reviews and other work that changes nothing need no issue. If the repository has issues disabled, or you cannot search or create them, say so and carry on without one.
+Link the issue from the PR description with `Closes #N`. One PR closes one issue: when the work takes several PRs, the issue becomes an epic with one sub-issue per PR (see [Epics: wire the issues](#epics-wire-the-issues)). When an issue exists but there is no PR, put the same line in the final commit message. Questions, reviews and other work that changes nothing need no issue. If the repository has issues disabled, or you cannot search or create them, say so and carry on without one.
 
 ## Pull requests
 
@@ -32,7 +32,7 @@ Keep descriptions under ~15 lines of markdown, code blocks included: what change
 
 ## Epics: stack the PRs
 
-When an issue is an epic that takes several PRs, stack them: the first PR targets the base branch (`main`, `develop`) and each later one targets the branch of the PR before it. Don't open them all against the base branch: each then repeats or conflicts with the others' changes, reviewers can't see what is new in each, and every merge forces a rebase of the rest. Keep each PR to one reviewable step, and link the epic from each with `Refs #N`.
+When an issue is an epic that takes several PRs, stack them: the first PR targets the base branch (`main`, `develop`) and each later one targets the branch of the PR before it. Don't open them all against the base branch: each then repeats or conflicts with the others' changes, reviewers can't see what is new in each, and every merge forces a rebase of the rest. Keep each PR to one reviewable step; each closes its own sub-issue and refs the epic (`Closes #N`, `Refs #E`).
 
 On GitHub, manage the stack with the `gh stack` extension (`gh extension install github/gh-stack`) rather than chaining bases by hand:
 
@@ -45,6 +45,27 @@ gh stack merge --squash                   # once the whole stack is approved
 ```
 
 `gh stack merge` merges every PR up to the one you pick into the base branch in one all-or-nothing operation, so you never squash one PR and then rebase and retarget each one above it. Merge only once every PR being merged is reviewed. To turn branches already open against the base branch into a stack, `gh stack init --base <base> <branch>...` adopts them bottom to top; then `gh stack rebase` and `gh stack submit`. Without the extension, or on GitLab, set each PR's base to the previous branch (`gh pr create --base <prev>`, `glab mr create --target-branch <prev>`) and merge from the bottom up, rebasing the rest after each merge.
+
+## Epics: wire the issues
+
+An epic tracks one change across several PRs, often in several repositories. The host counts only what is wired, never what the body links, so:
+
+- **One sub-issue per piece, attached directly to the epic.** The epic's progress counts only its direct children, so don't nest a per-repo sub-epic under it. A list of issues in the body tracks nothing.
+- **Every PR closes its own sub-issue.** A body keyword links a PR only when its base is the default branch; for a stacked PR, or one against another long-lived branch, add the link the Development sidebar adds, with `addCloseIssueReferences` below.
+- **Label the epic, its sub-issues and their PRs `epic-<slug>`,** so a PR list filters by epic. Labels are per repository: create the same name and color in each repository the epic touches.
+- **Mark "blocked by" only for a real dependency:** a piece that cannot be finished until another is merged or released (pinning a new proto version, adopting an SDK major). The order of releases towards production is not a blocker; say it in the epic body.
+- **A project board doesn't inherit sub-issues.** Add the epic; add a sub-issue only when that board needs it as its own card.
+
+```sh
+issue_id() { gh api "repos/$1/issues/$2" --jq .id; }   # REST takes the numeric id, not the number
+gh api -X POST repos/{owner}/{repo}/issues/E/sub_issues -F sub_issue_id="$(issue_id {owner}/{repo2} N)"
+gh api -X POST repos/{owner}/{repo}/issues/N/dependencies/blocked_by -F issue_id="$(issue_id {owner}/{repo2} B)"
+# PR P closes issue N although its base is not the default branch (node IDs: gh issue/pr view --json id -q .id)
+gh api graphql -F issue=I_xxx -F pr=PR_xxx -f query='
+  mutation($issue:ID!,$pr:ID!){addCloseIssueReferences(input:{issueId:$issue,pullRequestIds:[$pr]}){issue{number}}}'
+```
+
+On GitLab, attach child issues to the epic and use linked items marked "blocks" / "is blocked by".
 
 ## Issues
 
