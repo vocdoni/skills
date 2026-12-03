@@ -24,7 +24,7 @@ Don't add a `Co-authored-by` trailer for yourself to commits. The person running
 
 Every change that ends in a PR links to an issue, so the work can be found later and isn't done twice. When you start, look for one that already covers it: the issue the user named, one linked from the branch (a host development link, or a name like `58-fix-x`) or from its open PR, else a search of the repository's issues, closed ones included (`gh issue list --state all --search "<keywords>"`, `glab issue list --all --search "<keywords>"`). Reopen a fitting issue that was completed if the problem is back; if it was closed as not planned, tell the user before going on. If none fits, open one following the rules below just before you open the PR. When the work will not end in a PR, ask the user before opening an issue.
 
-Link the issue from the PR description with `Closes #N` and, on GitHub, also through the API, which links it whatever the PR's base (the keyword alone links only PRs against the default branch):
+Link the issue from the PR description with `Closes #N` and, on GitHub, also through the API, which links it whatever the PR's base (the keyword alone links only PRs against the default branch). Either way the issue closes only when a linked PR merges into the default branch; a PR merged elsewhere leaves it open, so close it by hand:
 
 ```sh
 # node IDs: gh issue view N --json id -q .id ; gh pr view P --json id -q .id
@@ -32,7 +32,7 @@ gh api graphql -F issue=I_xxx -F pr=PR_xxx -f query='
   mutation($issue:ID!,$pr:ID!){addCloseIssueReferences(input:{issueId:$issue,pullRequestIds:[$pr]}){issue{number}}}'
 ```
 
-One PR, or one stack of PRs, closes one issue: link every PR of the stack to it. A follow-up opens its own issue, even while the original is open, so it never holds the original open. Work across repositories becomes an epic (see [Epics: wire the issues](#epics-wire-the-issues)). Questions, reviews and other work that changes nothing need no issue. If the repository has issues disabled, or you cannot search or create them, say so and carry on without one.
+One PR, or one stack of PRs, closes one issue. A follow-up gets its own issue, even while the original is still open. Work across repositories becomes an epic (see [Epics: wire the issues](#epics-wire-the-issues)). Questions, reviews and other work that changes nothing need no issue. If the repository has issues disabled, or you cannot search or create them, say so and carry on without one.
 
 ## Pull requests
 
@@ -40,13 +40,13 @@ Keep descriptions under ~15 lines of markdown, code blocks included: what change
 
 ## Several PRs: stack them
 
-When an issue takes several PRs in one repository, stack them: the first PR targets the base branch (`main`, `develop`) and each later one targets the branch of the PR before it. Don't open them all against the base branch: each then repeats or conflicts with the others' changes, reviewers can't see what is new in each, and every merge forces a rebase of the rest. Keep each PR to one reviewable step, each linked to the stack's issue.
+When an issue takes several PRs in one repository, stack them: the first PR targets the base branch (`main`, `develop`) and each later one targets the branch of the PR before it. Don't open them all against the base branch: each then repeats or conflicts with the others' changes, reviewers can't see what is new in each, and every merge forces a rebase of the rest. Keep each PR to one reviewable step and link each to the stack's issue. The issue closes with the first PR that reaches the default branch, so merge the stack in one go (`gh stack merge` on its top PR); merging bottom up instead, link only the top PR.
 
 On GitHub, manage the stack with the `gh stack` extension (`gh extension install github/gh-stack`) rather than chaining bases by hand:
 
 ```sh
-gh stack init --base develop epic-1-api   # first branch, on the base branch
-gh stack add epic-2-ui                    # each next branch, on top of the last
+gh stack init --base develop 58-1-api     # first branch, on the base branch
+gh stack add 58-2-ui                      # each next branch, on top of the last
 gh stack submit                           # push all, open or retarget the PRs, link them as a stack
 gh stack rebase                           # after fixing a lower PR, cascade the change up
 gh stack merge --squash                   # once the whole stack is approved
@@ -58,15 +58,15 @@ gh stack merge --squash                   # once the whole stack is approved
 
 An epic tracks one change across several PRs, often in several repositories. The host counts only what is wired, never what its body links:
 
-- **One sub-issue per repository (its PR or stack), opened there and attached directly to the epic.** Refer to an issue in another repository as `owner/repo#N`; a bare `#N` means the PR's own repository. Its progress counts only direct children, so don't nest sub-epics.
-- **Each PR closes its repository's sub-issue,** linked as in [Track the work in an issue](#track-the-work-in-an-issue). The host closes it only when the PR reaches the default branch (`gh stack merge` does that for the whole stack); a PR merged into another branch leaves its sub-issue open, so close it by hand.
+- **One sub-issue per repository (its PR or stack), opened there and attached directly to the epic.** The epic's progress counts only direct children, so don't nest sub-epics.
+- **Each PR closes its repository's sub-issue,** linked as in [Track the work in an issue](#track-the-work-in-an-issue).
 - **Label the epic, its sub-issues and their PRs `epic-<slug>`,** so a PR list filters by epic. Labels are per repository: create the same name and color in each repository the epic touches.
 - **Mark "blocked by" only for a real dependency:** a piece that cannot be finished until another is merged or released (pinning a new proto version, adopting an SDK major). The order of releases towards production is not a blocker; say it in the epic body.
 - **A project board doesn't inherit sub-issues.** Add the epic; add a sub-issue only when that board needs it as its own card.
 
 ```sh
-# replace OWNER/*REPO by hand; gh fills {owner}/{repo} only for the current repository
-issue_id() { gh api "repos/$1/issues/$2" --jq .id; }   # REST takes the numeric id, not the number
+# replace OWNER/*REPO; the REST calls take an issue's numeric id, not its number
+issue_id() { gh api "repos/$1/issues/$2" --jq .id; }
 gh api -X POST repos/OWNER/EPIC_REPO/issues/E/sub_issues -F sub_issue_id="$(issue_id OWNER/SUB_REPO N)"
 gh api -X POST repos/OWNER/REPO/issues/N/dependencies/blocked_by -F issue_id="$(issue_id OWNER/BLOCKER_REPO B)"
 ```
