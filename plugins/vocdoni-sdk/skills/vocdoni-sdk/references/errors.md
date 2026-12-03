@@ -16,9 +16,9 @@ Companion to the [[vocdoni-sdk]] skill. Use this when debugging a thrown error o
 
 | Symptom                                                                     | Likely cause                                                            | Fix                                                                                |
 | --------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `createAccount` succeeds, `balance === 0`                                   | On PROD the faucet hands out only a small package.                      | Pass a `faucetPackage` signed by a funded account.                                 |
+| balance too low to create elections on PROD                                   | On PROD the faucet hands out only a small package.                      | Pass a `faucetPackage` signed by a funded account.                                 |
 | `collectFaucetTokens` rejects                                               | Already funded.                                                         | Skip if `balance > 0`.                                                             |
-| `Time out waiting for transaction: …` during `createAccount`                | Chain congested, or the env faucet is unreachable.                      | Retry; bump `tx_wait.attempts`.                                                    |
+| `Time out waiting for transaction: …` during `createAccount`                | Wallet not funded, or chain congested.                      | Retry; bump `tx_wait.attempts`.                                                    |
 
 ## Election creation errors
 

@@ -99,7 +99,7 @@ client.cspSign(address: string, token: string, weight?: bigint): Promise<CspSign
 type CspSignature = { signature: string; weight?: bigint };
 ```
 
-Returns the unblinded blind signature and the weight the CSP authorised. Before 0.10.0 it returned the bare string; code that used the result as a string must read `.signature` now. Internally this is `getBlindedPayload(electionId, hexTokenR, address)` → CSP signs the blinded blob → `CensusBlind.unblind(...)` to recover the usable signature.
+Returns the unblinded signature and the weight you passed (as a bigint; `undefined` when omitted). That weight must be the one the CSP authorised for this voter. Before 0.10.0 it returned the bare string; code that used the result as a string must read `.signature` now. Internally this is `getBlindedPayload(electionId, hexTokenR, address)` → CSP signs the blinded blob → `CensusBlind.unblind(...)` to recover the usable signature.
 
 ### `cspVote(vote, signature, proof_type?, weight?)`
 
