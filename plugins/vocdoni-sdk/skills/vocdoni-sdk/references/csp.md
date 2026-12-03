@@ -15,7 +15,7 @@ Use cases: KYC-gated elections, allowlist memberships managed in a CRM, anti-Syb
 
 The SDK ships against [`vocdoni/blind-csp`](https://github.com/vocdoni/blind-csp); the wire shape is theirs.
 
-> **SDK 0.10.0 needs a CSP that uses the V2 salt.** Since 0.10.0, CSP elections are published as census origin `OFF_CHAIN_CA_V2`. The sequencer derives the salt as `keccak256(processID || weight as 32-byte big-endian)[:20]` and requires weight < 2^160. The reference `vocdoni/blind-csp` still uses the legacy salt (`processID[:20]`), so its signatures fail on these elections. saas-backend's CSP implements V2. The legacy `OFF_CHAIN_CA` origin is still accepted with a deprecation warning but is scheduled for rejection, so pin `@vocdoni/sdk` 0.9.x only to keep a legacy CSP working for now.
+> **SDK 0.10.0 needs a CSP that uses the V2 salt.** Since 0.10.0, CSP elections are published as census origin `OFF_CHAIN_CA_V2`. The sequencer derives the salt as `keccak256(processID || weight as 32-byte big-endian)[:20]` and requires weight < 2^160. `vocdoni/blind-csp` v0.2.0 and later derive that salt for these elections; older releases use the legacy salt (`processID[:20]`), so their signatures fail. Upgrade `blind-csp` to v0.2.0 or later. saas-backend's CSP implements V2 with per-voter weights.
 
 ## Creating a CSP-gated election
 
@@ -141,7 +141,7 @@ const vote = client.cspVote(new Vote([0]), sig);                       // weight
 - `weight` is a bigint in [1, 2^160). An explicit `0n` throws. Use the weight the CSP authorised for this voter.
 - Omit `weight` from `cspVote` to reuse the one `cspSign` signed. Passing a different one throws `Vote weight (X) does not match the weight signed by the CSP (Y)`.
 - A wrong weight fails signature verification on the chain, because the V2 salt includes the weight.
-- `vocdoni/blind-csp` issues no per-voter weights. Weighted votes need a CSP that signs the weight with the V2 salt.
+- `vocdoni/blind-csp` issues no per-voter weights: v0.2.0 signs every vote with weight 1. Weighted votes need a CSP that signs per-voter weights with the V2 salt, such as saas-backend's.
 
 ### `cspUrl()` and `cspInfo()`
 
@@ -190,4 +190,4 @@ class CspVote extends Vote {
 - `census.md` — `CspCensus` construction.
 - `voting.md` — `submitVote` accepts `CspVote` transparently.
 - `recipes/csp-vote.ts` — runnable example.
-- [`vocdoni/blind-csp`](https://github.com/vocdoni/blind-csp) — the reference CSP implementation. It still signs with the legacy salt, so its signatures fail on 0.10.0 elections (see the note at the top).
+- [`vocdoni/blind-csp`](https://github.com/vocdoni/blind-csp) — the reference CSP implementation. Releases before v0.2.0 sign with the legacy salt, so their signatures fail on 0.10.0 elections (see the note at the top).

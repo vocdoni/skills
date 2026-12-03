@@ -10,12 +10,12 @@ Companion to the [[vocdoni-sdk]] skill. Use this when debugging a thrown error o
 | `No election set`                                | Voting/inspection method without `electionId`.                                     | Call `client.setElectionId(id)` or pass `{ electionId }`.                            |
 | `No URL set`                                     | API base URL is missing — `env` and `api_url` both unset (rare).                   | Pass `env: EnvOptions.DEV` (or whichever) to the constructor.                        |
 | `Account is archived`                            | `fetchAccount(address)` on an archived account.                                    | Use `fetchAccountInfo` instead (returns archived accounts too).                       |
-| `Invalid faucet package`                         | Passed a malformed string to `createAccount({ faucetPackage })`.                   | Re-fetch the base64; verify with `parseFaucetPackage`.                                |
 
 ## Account errors
 
 | Symptom                                                                     | Likely cause                                                            | Fix                                                                                |
 | --------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `Invalid faucet package`                                                    | `faucetPackage` is not base64 of the JSON `{ "faucetPayload", "signature" }`, e.g. the base64 of the raw protobuf. | Re-fetch the package, or wrap it as `accounts.md` shows; verify with `parseFaucetPackage`. |
 | balance too low to create elections on PROD                                   | On PROD the faucet hands out only a small package.                      | Pass a `faucetPackage` signed by a funded account.                                 |
 | `collectFaucetTokens` rejects                                               | Already funded.                                                         | Skip if `balance > 0`.                                                             |
 | `Time out waiting for transaction: …` during `createAccount`                | Wallet not funded, or chain congested.                      | Retry; bump `tx_wait.attempts`.                                                    |
@@ -66,7 +66,7 @@ Companion to the [[vocdoni-sdk]] skill. Use this when debugging a thrown error o
 | ---------------------------------------- | --------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
 | `cspStep` 4xx / 5xx                      | CSP refuses; the auth payload was wrong.                                                      | Read the CSP's docs; check `cspInfo()` for required schema.                       |
 | Vote rejected with "invalid signature"   | `CspCensus.publicKey` doesn't match what the CSP signed with.                                  | Re-confirm the public key; rebuild the election.                                  |
-| Votes fail signature verification on an election built with SDK 0.10.0 | The CSP signs with the legacy salt (`vocdoni/blind-csp`). | Move the CSP to the V2 salt (`csp.md`), or pin `@vocdoni/sdk` 0.9.x for legacy elections. |
+| Votes fail signature verification on an election built with SDK 0.10.0 | The CSP runs a `vocdoni/blind-csp` release older than v0.2.0, which signs with the legacy salt. | Upgrade `blind-csp` to v0.2.0 or later (`csp.md`). Pinning `@vocdoni/sdk` 0.9.x is a last resort for a CSP you cannot upgrade. |
 | `cspSign` throws on later election       | Token expired or already used.                                                                | Re-run the full auth flow.                                                        |
 | `Invalid CSP signature: expected a hex string; pass the object returned by cspSign to cspVote instead` | `cspSign` result passed to `new CspVote`. | Pass the object to `client.cspVote`, or pass `.signature` to `new CspVote`.     |
 | `Invalid CSP signature: expected a hex string or the object returned by cspSign` | `client.cspVote` got an object without a string `signature`. | Pass the `cspSign` result unchanged, or a `{ signature, weight }` with a hex string. |
@@ -81,7 +81,7 @@ Companion to the [[vocdoni-sdk]] skill. Use this when debugging a thrown error o
 | `anonymous process not supported`; HTTP 410 on `POST /censuses/zkweighted` | `electionType.anonymous = true`.                                | Drop the flag. See `removed-features.md`.                                            |
 | `census origin <X> not supported for new process`; `census origin not compatible` on votes | Token census (Census3); the sequencer rejects the origin. | Build a `WeightedCensus` from a snapshot of the holders.                             |
 | Signing calls fail against the Vocdoni SaaS (`RemoteSigner`)            | The SaaS removed `/transactions*` in October 2026.                 | Sign with a local `Wallet`, or run your own signer service.                          |
-| TLS handshake error from `api-stg.faucet.vocdoni.net`                  | The STG faucet is down (checked 2026-12-03).                       | Use `EnvOptions.DEV`.                                                                |
+| TLS handshake error from `api-stg.faucet.vocdoni.net`                  | The STG faucet fails its TLS handshake.                            | Use `EnvOptions.DEV`; see `removed-features.md`.                                     |
 
 ## General debugging checklist
 

@@ -19,7 +19,7 @@ description: Legacy. Use this skill when maintaining existing code that uses the
 > - **Anonymous (ZK) voting** is rejected at election creation; the SIK and circuit routes return 410.
 > - **Census3** is shut down, so `VocdoniCensus3Client`, `TokenCensus` and `StrategyCensus` fail.
 > - **RemoteSigner** against the SaaS can log in but cannot sign: its `/transactions` routes are gone.
-> - **The STG faucet is down** (TLS handshake fails). Test on `EnvOptions.DEV`.
+> - **Test on `EnvOptions.DEV`.** Its faucet funds accounts automatically. If the STG faucet fails, see `references/removed-features.md`.
 >
 > What breaks and what to use instead: `references/removed-features.md`.
 > This skill tracks `@vocdoni/sdk` 0.10.0.
@@ -75,7 +75,7 @@ import {
   Vote,
 } from '@vocdoni/sdk';
 
-// 1. Client. EnvOptions.DEV is the testing environment (the STG faucet is down); PROD is mainnet.
+// 1. Client. EnvOptions.DEV is the testing environment; PROD is mainnet.
 const creator = Wallet.createRandom();
 const client = new VocdoniSDKClient({ env: EnvOptions.DEV, wallet: creator });
 
@@ -116,7 +116,7 @@ This is the spine of every Vocdoni flow. Every variant (CSP, weighted, quadratic
 ## Mental model
 
 - **The Vochain is Vocdoni's own chain, now a single node (vocdoni-sequencer / voconed) behind the SaaS; `/v2` is its API.** Account creation, election creation, and votes are all signed transactions against it.
-- **Three environments:** `EnvOptions.DEV` (testing; the faucet works; it may be reset), STG (stable API, but its faucet fails the TLS handshake as of 2026-12, so use DEV), `EnvOptions.PROD` (real elections; the faucet hands out only a small package, so real budgets come from a faucet package signed by a funded account). The same code works on all three; only the constant changes.
+- **Three environments:** `EnvOptions.DEV` (testing; the faucet works; it may be reset), STG (stable API, but its faucet can fail the TLS handshake, so use DEV for testing; see `references/removed-features.md`), `EnvOptions.PROD` (real elections; the faucet hands out only a small package, so real budgets come from a faucet package signed by a funded account). The same code works on all three; only the constant changes.
 - **The signer matters who you're acting as.** Creating an election uses the creator's wallet; submitting a vote uses the voter's wallet. The client's `wallet` is mutable (`client.wallet = voter`) and a new client can be cheaply instantiated per actor.
 - **`client.setElectionId(id)` is sticky.** Many methods (`submitVote`, `isInCensus`, `hasAlreadyVoted`, `fetchElection`) default to this stored ID. Forgetting to set it is a frequent bug.
 - **Election creation is asynchronous on-chain.** After `createElection()` returns, wait until `client.fetchElection(id).then(e => e.status)` reaches `ElectionStatus.ONGOING` before voting. Block time is ~10–13s; recipes show the polling pattern.

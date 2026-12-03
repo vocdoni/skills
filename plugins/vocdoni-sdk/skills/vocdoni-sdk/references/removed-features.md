@@ -13,7 +13,7 @@ The chain is now [[vocdoni-sequencer]]. A removed route answers HTTP 410 with AP
 | `RemoteSigner` against the SaaS | signing fails | [RemoteSigner](#remotesigner) |
 | `@vocdoni/sdk` 0.8.3 and older | paginated or count calls return 410 | [Old SDK and upgrading to 0.10.0](#old-sdk-and-upgrading-to-0100) |
 | `EnvOptions.STG` faucet | TLS handshake fails | [STG faucet](#stg-faucet) |
-| CSP elections on 0.10.0 with `blind-csp` | votes fail signature verification | [CSP salt (blind-csp)](#csp-salt-blind-csp) |
+| CSP elections on 0.10.0 with `blind-csp` older than v0.2.0 | votes fail signature verification | [CSP salt (blind-csp)](#csp-salt-blind-csp) |
 
 ## Anonymous election flag
 
@@ -80,17 +80,18 @@ The chain is now [[vocdoni-sequencer]]. A removed route answers HTTP 410 with AP
 
 **`EnvOptions.STG` with `createAccount()` and no `faucetPackage`**
 
-**What happens now:** the STG faucet (`api-stg.faucet.vocdoni.net`) fails the TLS handshake (checked 2026-12-03).
+**What happens now:** as of 2026-12-03 the STG faucet (`api-stg.faucet.vocdoni.net`) fails the TLS handshake. When it works again, STG needs no special handling.
 
-**Do instead:** use `EnvOptions.DEV`, or pass a `faucetPackage` signed by a funded account.
+**Do instead:** use `EnvOptions.DEV` for testing, or pass a `faucetPackage` signed by a funded account.
 
 ## CSP salt (blind-csp)
 
-**CSP elections created with `@vocdoni/sdk` 0.10.0 against `vocdoni/blind-csp`**
+**CSP elections created with `@vocdoni/sdk` 0.10.0 against `vocdoni/blind-csp` older than v0.2.0**
 
-**What happens now:** 0.10.0 publishes CSP censuses as `OFF_CHAIN_CA_V2`, which is verified with a different salt. `blind-csp` still signs with the legacy salt, so votes fail signature verification.
+**What happens now:** 0.10.0 publishes CSP censuses as `OFF_CHAIN_CA_V2`, which is verified with the V2 salt. `blind-csp` releases before v0.2.0 sign with the legacy salt, so votes fail signature verification.
 
 **Do instead:**
 
-- Update the CSP to the V2 salt (see `csp.md`).
-- Or pin `@vocdoni/sdk` 0.9.x. The chain still accepts legacy `OFF_CHAIN_CA` elections (what 0.9.x creates) with a deprecation warning, and plans to reject them.
+- Upgrade `blind-csp` to v0.2.0 or later. It derives the V2 salt for these elections, but signs weight 1 for every voter, so it serves unweighted votes only.
+- For weighted votes, use a CSP that signs per-voter weights, such as saas-backend's (see `csp.md`).
+- Last resort, for a CSP you cannot upgrade: pin `@vocdoni/sdk` 0.9.x. The chain still accepts legacy `OFF_CHAIN_CA` elections (what 0.9.x creates) with a deprecation warning, but plans to reject them.

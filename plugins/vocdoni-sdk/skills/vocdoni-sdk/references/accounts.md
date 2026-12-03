@@ -4,7 +4,7 @@ Companion to the [[vocdoni-sdk]] skill. Use this when registering an account on 
 
 ## The mental model
 
-Every signer that wants to **create elections** must first register an account on the vochain. Voters don't need an account — they just need to be in the census. The fee for registration and for creating elections is paid in Vocdoni tokens. The faucet funds the account automatically on any env (STG's is down, see [Faucet](#faucet)), but on PROD it hands out only a small package, so real budgets come out-of-band.
+Every signer that wants to **create elections** must first register an account on the vochain. Voters don't need an account — they just need to be in the census. The fee for registration and for creating elections is paid in Vocdoni tokens. The env's faucet funds the account automatically (test on DEV; if the STG faucet fails, see `removed-features.md`), but on PROD it hands out only a small package, so real budgets come out-of-band.
 
 ## Bootstrap a new account
 
@@ -102,7 +102,7 @@ Use `fetchAccount(address?)` when you want to **assert** the account exists and 
 
 ## Faucet
 
-`createAccount()` auto-collects tokens from the env faucet whenever no `faucetPackage` is passed. Use DEV for testing. The STG faucet fails its TLS handshake as of 2026-12-03, so `createAccount()` on STG fails unless you pass a `faucetPackage`. PROD's faucet (`https://api-faucet.vocdoni.io/v2`) answers with a small package (5 tokens at last check). After creation you can also top up:
+`createAccount()` auto-collects tokens from the env faucet whenever no `faucetPackage` is passed. Use DEV for testing. If the STG faucet fails its TLS handshake, see `removed-features.md`; passing a `faucetPackage` skips the faucet call on any env. PROD's faucet (`https://api-faucet.vocdoni.io/v2`) answers with a small package (5 tokens at last check). After creation you can also top up:
 
 ```ts
 const info = await client.createAccount();
@@ -118,11 +118,19 @@ const b64 = await client.fetchFaucetPayload();     // uses the env faucet
 const parsed = client.parseFaucetPackage(b64);     // decode the base64
 ```
 
-For real budgets on PROD, pass a faucet package signed by a funded account (generated with `vochain.GenerateFaucetPackage`):
+For real budgets on PROD, pass a faucet package signed by a funded account:
 
 ```ts
 await client.createAccount({ faucetPackage: '<base64 string from a funded account>' });
 ```
+
+The SDK's `faucetPackage` is the base64 of a JSON object, not of the protobuf. `parseFaucetPackage` runs `JSON.parse(base64decode(pkg))` and reads two fields:
+
+```json
+{ "faucetPayload": "<base64 of the FaucetPayload protobuf bytes>", "signature": "<base64 of the signature bytes>" }
+```
+
+Both fields are standard base64 of raw bytes, which is how Go's `encoding/json` writes a `[]byte`. Take `Payload` and `Signature` from `vochain.GenerateFaucetPackage` (vocdoni-node), marshal them as that JSON object (the faucet service in `api/faucet` does the same), then base64 the whole string. Encoding the protobuf directly (base64 of the bytes, with no JSON wrapper) throws `Invalid faucet package`.
 
 If you bootstrap and the same wallet calls `collectFaucetTokens()` twice (already funded), the call rejects.
 

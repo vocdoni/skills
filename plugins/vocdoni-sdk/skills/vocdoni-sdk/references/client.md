@@ -48,7 +48,7 @@ new VocdoniSDKClient(opts: ClientOptions)
 ```ts
 enum EnvOptions {
   DEV  = 'dev',   // testing; faucet auto-funds; recommended for development
-  STG  = 'stg',   // stable API, but its faucet (api-stg.faucet.vocdoni.net) fails TLS as of 2026-12; use DEV until fixed
+  STG  = 'stg',   // stable API; its faucet can fail (see removed-features.md); DEV for testing
   PROD = 'prod',  // mainnet; faucet hands out only a small package, real budgets need a faucet package from a funded account
 }
 ```
@@ -61,7 +61,7 @@ Default URLs per env:
 | STG    | `https://api-stg.vocdoni.net/v2` | `https://api-stg.faucet.vocdoni.net/v2` | `https://stg.explorer.vote` |
 | PROD   | `https://api.vocdoni.io/v2`      | `https://api-faucet.vocdoni.io/v2`      | `https://explorer.vote`     |
 
-STG's faucet fails its TLS handshake as of 2026-12-03, so use DEV for testing. On PROD the faucet hands out only a small package; see `accounts.md`.
+Use DEV for testing; if the STG faucet fails, see `removed-features.md`. On PROD the faucet hands out only a small package; see `accounts.md`.
 
 `client.explorerUrl` returns the explorer URL for the active env — useful for links in logs (`{explorerUrl}/processes/show/#/{electionId}` and `{explorerUrl}/verify/#/{voteId}`).
 

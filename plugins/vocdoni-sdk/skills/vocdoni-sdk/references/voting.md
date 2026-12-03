@@ -86,8 +86,7 @@ When you need progress (UI spinners, telemetry), use the async-generator variant
 for await (const step of client.submitVoteSteps(vote)) {
   switch (step.key) {
     case 'get-election':  /* fetched election metadata */ break;
-    case 'get-proof':     /* census proof fetched */ break;
-    case 'get-signature': /* CSP signature obtained */ break;
+    case 'get-proof':     /* census proof fetched, or CSP signature attached to the vote */ break;
     case 'generate-tx':   /* tx built */ break;
     case 'sign-tx':       /* tx signed */ break;
     case 'done':          console.log('voteId', step.voteId); break;

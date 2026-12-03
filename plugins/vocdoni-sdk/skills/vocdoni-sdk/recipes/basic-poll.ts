@@ -9,8 +9,8 @@
  *   - cast every voter's vote
  *   - read results
  *
- * Runs against EnvOptions.DEV (the STG faucet is down). For PROD, pass
- * createAccount({ faucetPackage }) signed by a funded account.
+ * Runs against EnvOptions.DEV, whose faucet funds the creator account. For PROD,
+ * pass createAccount({ faucetPackage }) signed by a funded account.
  *
  * Usage:
  *   yarn add @vocdoni/sdk @ethersproject/wallet

@@ -9,9 +9,9 @@
  * your CSP requires.
  *
  * Requires a running CSP server reachable at CSP_URL with public key CSP_PUBKEY.
- * vocdoni/blind-csp (https://github.com/vocdoni/blind-csp) is the reference CSP,
- * but it still uses the legacy salt, so its signatures fail on the OFF_CHAIN_CA_V2
- * elections SDK 0.10.0 creates.
+ * vocdoni/blind-csp (https://github.com/vocdoni/blind-csp) is the reference CSP.
+ * Use v0.2.0 or later: older releases sign with the legacy salt and fail on the
+ * OFF_CHAIN_CA_V2 elections SDK 0.10.0 creates. It signs weight 1 only.
  */
 
 import { Wallet } from '@ethersproject/wallet';
