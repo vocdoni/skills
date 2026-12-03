@@ -36,6 +36,7 @@ Rules:
 - Report only concrete problems you can show in the code, with evidence. No style preferences
   the repo does not already follow, no speculative risks, no invented findings.
 - Review the current state of the whole diff, not only the latest changes.
+<global constraints from SKILL.md, verbatim>
 
 Write the report (contract below) to <workspace>/iter-<N>/<role>.md, or return it in full in
 your reply if you have no Write tool. Otherwise reply to me in under 6 lines: status, finding count by severity, report path.
@@ -114,11 +115,15 @@ You plan iteration <N> of the review of branch <branch> in <repo>. You do not ed
 and you do not dispatch subagents.
 
 Load: vocdoni-go:go-best-practices, vocdoni-go:go-code-quality. Read <repo instruction files>.
+<global constraints from SKILL.md, verbatim>
 Branch purpose: <paragraph>    Base: <base-sha>    Tree state: <git status summary>
 Reports: <workspace>/iter-<N>/{usage,design,implementation,style,testing,documentation}.md
-Gate audit to address, if the gate sent work back: <workspace>/iter-<N>/gate.md (accepted findings only, see the ledger's rulings)
-Pre-flight audit to address, if it returned REPLAN or EXECUTE AFTER FIXES: <workspace>/iter-<N>/preflight.md (accepted findings only, see the ledger's rulings)
-History: <workspace>/progress.md (earlier rulings, plans and outcomes)
+Finding IDs: <workspace>/iter-<N>/findings.md (earlier iterations: iter-<K>/findings.md)
+Gate audit to address, if the gate sent work back: <workspace>/iter-<N>/gate.md (only the findings listed on the ledger's `Iter <N>: G done` line)
+Owner's uncommitted changes, in no-commit mode when step 9 saved them: <workspace>/owner.patch, <workspace>/owner-untracked.lst
+Pre-flight audit to address, if it returned REPLAN or EXECUTE AFTER FIXES: <workspace>/iter-<N>/preflight.md (all of it: rulings come only on the final plan)
+Second pre-flight and auditor consult, after a second REPLAN or a stall: <workspace>/iter-<N>/preflight-2.md, <workspace>/consult-<topic>.md
+History: <workspace>/progress.md (earlier rulings and outcomes) and <workspace>/iter-<K>/plan.md for earlier iterations
 
 1. Check every finding against the code. 2. Merge duplicates and link findings that repeat
 earlier ones by ID. 3. Find shared root causes. 4. Resolve conflicts between findings with
@@ -156,14 +161,22 @@ Every finding gets a disposition. A rejection without evidence is sent back.
 
 Use agentic-dev's implementer prompt contract (`references/dispatch.md`) with these changes:
 
-- The brief is `<workspace>/iter-<N>/plan.md`, the task IDs to execute, and the rulings for them.
+- The brief is `<workspace>/iter-<N>/plan.md`, the task IDs to execute, and the rulings for those
+  tasks and for the findings they address, plus `<workspace>/iter-<N>/findings.md`.
+- In no-commit mode, when step 9 saved them, the owner's uncommitted changes are
+  `<workspace>/owner.patch` and `<workspace>/owner-untracked.lst`; pass both.
+- The report goes to `<workspace>/iter-<N>/task-<task-id>-report.md` (e.g. `task-T1-report.md`), not
+  `<workspace>/task-<N>-report.md`: task IDs restart every iteration.
 - Load: vocdoni-go:go-best-practices, vocdoni-go:go-code-quality, vocdoni-go:go-modern,
   vocdoni-comments:comments.
 - Commit mode: "commit each task with explicit paths" or "do not commit; leave changes in the
   working tree", as the ledger's `Mode:` line says.
 - Add the global constraints from SKILL.md verbatim.
+- Untracked files a task names are in scope; this overrides the base rule about untracked files
+  for those paths only.
 - Touch only the files the task names, plus tests and docs it requires. Never edit lines of the
-  owner's uncommitted changes unless a task names them.
+  owner's uncommitted changes unless a task names them, and never edit inside an untracked nested
+  git repository: the controller cannot see changes there.
 - If the plan leaves a decision open that changes its intent, stop and return NEEDS_CONTEXT with:
   the task, the question, the options, your recommendation and its impact, and which tasks are
   done and pending. Do not decide it yourself.
@@ -180,9 +193,14 @@ Global Constraints and a release section; this one fits a fix plan.
 You are a strict pre-flight auditor of the fix plan for iteration <N> of the review of branch
 <branch>, run before any code changes. Assume the implementer follows the plan literally.
 
-Plan: <workspace>/iter-<N>/plan.md   Findings: <workspace>/iter-<N>/*.md
+Plan: <workspace>/iter-<N>/plan.md
+Findings: <workspace>/iter-<N>/{usage,design,implementation,style,testing,documentation}.md
+Gate findings, if the gate sent work back: <workspace>/iter-<N>/gate.md (only the findings listed on the ledger's `Iter <N>: G done` line)
+Read the repo instructions: <CLAUDE.md, AGENTS.md, CONTRIBUTING.md paths>
+<global constraints from SKILL.md, verbatim>
 Ledger: <workspace>/progress.md   Branch purpose: <paragraph>
 Current state: git diff <base-sha>  (working tree against the fixed base), untracked: <list>
+Finding IDs: <workspace>/iter-<N>/findings.md
 Already decided (do not relitigate without new evidence): the ledger's Ruling lines and
 <workspace>/rejected.md
 
@@ -194,7 +212,7 @@ Check:
 4. Each rejected finding's evidence holds against the code.
 5. Security, cryptography, voting or ballot code a task touches: read it in full.
 
-Write the report to <workspace>/iter-<N>/preflight.md, or return it in your reply if you have no
+Write the report to <workspace>/iter-<N>/<preflight.md, or preflight-2.md for the second one>, or return it in your reply if you have no
 Write tool:
 - Verdict: EXECUTE | EXECUTE AFTER FIXES | REPLAN
 - Findings in the F<n> block format of agentic-dev's references/audits.md
@@ -213,8 +231,11 @@ You are the final, strict auditor of branch <branch> after its iterative review 
 for reasons it should not merge.
 
 Branch purpose: <paragraph>   Ledger: <workspace>/progress.md
+Read the repo instructions: <CLAUDE.md, AGENTS.md, CONTRIBUTING.md paths>
+<global constraints from SKILL.md, verbatim>
 Diff: git diff <base-sha>  (working tree against the fixed base), untracked source: <list>
 Controller's verification: <workspace>/iter-<N>/verify.md
+Finding IDs: <workspace>/iter-*/findings.md (every iteration's; this one may have none)
 Already decided (do not relitigate without new evidence): the ledger's Ruling lines and
 <workspace>/rejected.md
 
