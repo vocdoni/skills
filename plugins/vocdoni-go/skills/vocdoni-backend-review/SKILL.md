@@ -76,10 +76,11 @@ adds uncertain findings; the planner is where false positives get rejected, so i
    never guess.
 4. Record the merge base: `git merge-base <base-ref> HEAD`. This SHA is fixed for the whole run;
    every review compares against it, even if the base ref moves. In a shallow clone it can find
-   nothing and exit 1 with no output; then deepen the remote HEAD's branch was fetched from
-   (`git rev-parse --abbrev-ref @{upstream}`), not necessarily the base `<remote>`: in a fork
-   clone the shallow boundary is `origin`'s. Use `git fetch --deepen=<n> <that-remote>` or
-   `--unshallow`, retry, or ask the owner. Never review without a merge base.
+   nothing and exit 1 with no output; then deepen the remote the current branch tracks
+   (`git config branch.<branch>.remote`), not necessarily the base `<remote>`: in a fork clone
+   the shallow boundary is `origin`'s. Use `git fetch --deepen=<n> <that-remote>` or
+   `--unshallow`, and retry. On a detached HEAD or a branch with no remote, ask the owner. Never
+   review without a merge base.
 5. Create the workspace `.delivery/review-<branch>/` (`/` in the branch name becomes `-`). Keep it
    out of git by adding `.delivery/` to the file `git rev-parse --git-path info/exclude` prints;
    in a linked worktree `.git` is a file, so `.git/info/exclude` does not exist. Start the ledger
@@ -99,14 +100,15 @@ adds uncertain findings; the planner is where false positives get rejected, so i
 
    ```bash
    git diff --binary HEAD > <workspace>/owner.patch
-   bash <skill-dir>/scripts/untracked-list.sh > <workspace>/owner-untracked.lst || echo "listing failed: stop" >&2
+   bash <skill-dir>/scripts/untracked-list.sh >| <workspace>/owner-untracked.lst || { echo "listing failed: stop" >&2; exit 1; }
    ```
 
    `<skill-dir>` is the directory that holds this SKILL.md, printed as the skill's base directory
    when it loads. `untracked-list.sh` prints `<path>\t<state>` for each untracked path, sorted by
-   raw (unquoted) path: the hash of the raw bytes for a file, the target for a symlink, `dir`
-   for a nested repo. A non-zero exit means the listing is incomplete (an unreadable file):
-   stop and ask the owner.
+   raw (unquoted) path: the hash of the raw bytes for a file, the target for a symlink, and for
+   a nested repo its `HEAD` plus a hash of its status and diff (files untracked inside a nested
+   repo count by name only). A non-zero exit means the listing is incomplete (an unreadable file
+   or directory): stop and ask the owner. `>|` overwrites under `noclobber`.
 10. **Commits.** On a clean tree, ask the owner once whether the implementer may make local
     commits on this branch (one per task, never pushed). Pushing, tagging and opening or updating
     a PR always need a separate OK.
@@ -130,7 +132,7 @@ Record the tree as it is before anything changes this iteration:
 it=<workspace>/iter-N; mkdir -p "$it"
 snap=$(git stash create) || { echo "snapshot failed: stop" >&2; exit 1; }
 echo "${snap:-$(git rev-parse HEAD)}" > "$it/snapshot"
-bash <skill-dir>/scripts/untracked-list.sh > "$it/untracked.lst" || { echo "listing failed: stop" >&2; exit 1; }
+bash <skill-dir>/scripts/untracked-list.sh >| "$it/untracked.lst" || { echo "listing failed: stop" >&2; exit 1; }
 ```
 
 Each snippet in this skill sets `it` itself: shell variables do not survive between tool calls,
@@ -212,11 +214,12 @@ Then verify yourself; never rely on the implementer's report alone:
   ```bash
   it=<workspace>/iter-N
   git diff "$(cat "$it/snapshot")"                                       # tracked files, committed or not
-  bash <skill-dir>/scripts/untracked-list.sh > "$it/untracked-after.lst" || { echo "listing failed: stop" >&2; exit 1; }
+  bash <skill-dir>/scripts/untracked-list.sh >| "$it/untracked-after.lst" || { echo "listing failed: stop" >&2; exit 1; }
   diff "$it/untracked.lst" "$it/untracked-after.lst"                      # untracked paths added, edited, retargeted or removed
   ```
 
-  An empty `diff` means no untracked path changed; it is not an error. The listing is written to a
+  An empty `diff` means no untracked path changed (within the nested-repo limit above); it is not
+  an error. The listing is written to a
   file first so a failed listing stops the check instead of reading as "no change".
 
   Check it against the plan and the rulings. Look for unplanned changes and weakened or deleted
