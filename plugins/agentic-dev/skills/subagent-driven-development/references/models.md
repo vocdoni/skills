@@ -4,6 +4,7 @@
 - The four model roles
 - Resolving the roles with the router
 - The Models line
+- The Effort line
 - Resolving by hand
 - Keeping this file current
 
@@ -15,12 +16,12 @@ and reviews comparable, and it survives context compaction.
 
 ## The four model roles
 
-| Model role | What the model must be good at | Skill roles that use it | Default | Default target |
-|---|---|---|---|---|
-| **auditor model** | The strongest reasoning available: holding a spec, a plan and a whole-branch diff in mind at once, finding what the author missed, arguing soundness, concurrency and security. Speed and cost matter least. | Auditor and consultant | Fable 5.2 | `general-purpose@fable` |
-| **strong model** | Deep coding and reasoning at a moderate cost: long plans written against real code, subtle fixes, concurrency, cryptography, security paths. | Plan drafter, Hard fixer, implementers of security-sensitive tasks | Opus 5.5 | `general-purpose@opus` |
-| **standard model** | Reliable multi-file implementation and code reading at a low cost, following a precise brief. | Implementer, Code mapper | Sonnet 5.5 | `general-purpose@sonnet` |
-| **fast model** | Quick, cheap execution of fully specified edits: transcribing given code, renames, vendoring, single-file changes. | Mechanical implementer | Haiku 5.5 | `general-purpose@haiku` |
+| Model role | What the model must be good at | Skill roles that use it | Default | Default target | Effort |
+|---|---|---|---|---|---|
+| **auditor model** | The strongest reasoning available: holding a spec, a plan and a whole-branch diff in mind at once, finding what the author missed, arguing soundness, concurrency and security. Speed and cost matter least. | Auditor and consultant | Fable 5.2 | `general-purpose@fable` | high |
+| **strong model** | Deep coding and reasoning at a moderate cost: long plans written against real code, subtle fixes, concurrency, cryptography, security paths. | Plan drafter, Hard fixer, implementers of security-sensitive tasks | Opus 5.5 | `general-purpose@opus` | high |
+| **standard model** | Reliable multi-file implementation and code reading at a low cost, following a precise brief. | Implementer, Code mapper | Sonnet 5.5 | `general-purpose@sonnet` | medium |
+| **fast model** | Quick, cheap execution of fully specified edits: transcribing given code, renames, vendoring, single-file changes. | Mechanical implementer | Haiku 5.5 | `general-purpose@haiku` | low |
 
 Capability order: auditor ≥ strong > standard > fast. The escalation ladder in
 [dispatch.md](dispatch.md) climbs this order, and every resolution must keep it. The auditor
@@ -88,6 +89,37 @@ A change mid-delivery, a re-route or the owner's request, gets a `Model:` log li
 If the harness cannot choose a model per subagent, every subagent runs on the session's model.
 Write `Models: all=<session model> (no per-agent model selection)` and apply the auditor note
 above.
+
+## The Effort line
+
+Effort is how hard a subagent thinks, set with the Agent tool's `effort`. Left out, a subagent
+thinks as hard as its agent file says, or else as the session does, so on a high session a
+rename costs as much thinking as a gate audit, on every task and every fix round. The ledger
+records it per model role, next to `Models:`:
+
+```
+Effort: auditor=high  strong=high  standard=medium  fast=low
+```
+
+- Same grammar as the `Models:` line: `<role>=<level>`, two spaces apart, on one physical line.
+  `<level>` is `low`, `medium`, `high`, `xhigh`, `max`, or `inherit`: dispatch with no `effort`,
+  so the subagent thinks as hard as the session.
+- Start from the Effort column of the table. An owner or repo rule that sets an effort wins, as
+  it does for models. Otherwise the defaults save on implementers, never on audits: if the
+  session runs above `high`, raise the auditor and strong roles to its level, and if you cannot
+  tell the session's level, write `inherit` for both. A session below a role's default does not
+  lower it; only an owner or repo rule does. Never write `max` unless the owner, the repo or the
+  session's own level asks for it.
+- Write the line yourself when you copy the router's `Models:` line; the router does not set it.
+  A re-route keeps the role's effort.
+- Every dispatch passes the role's level as `effort`, unless the level is `inherit` or the
+  target is an agent whose file sets its own: the last column of the inventory's Agents section
+  ([dispatch.md](dispatch.md#dispatching-to-a-target)). A skill built on this one
+  states only the roles whose effort it changes.
+- A change mid-delivery, at the owner's request or yours, gets a log line such as
+  `Effort change: standard medium -> high (owner asked)`, and the header line is updated.
+- If the harness cannot set effort per subagent, write `Effort: all=<session effort> (no
+  per-agent effort)`.
 
 ## Resolving by hand
 

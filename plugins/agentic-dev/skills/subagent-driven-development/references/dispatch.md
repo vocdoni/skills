@@ -36,7 +36,12 @@ exception is security-sensitive code, which starts at the strong model.
 
 ## Dispatching to a target
 
-Read the role's target from the `Models:` line and dispatch it one of two ways:
+Read the role's target from the `Models:` line and dispatch it one of two ways. Pass the role's
+level from the `Effort:` line as `effort` ([models.md](models.md#the-effort-line)). Omit it when
+the level is `inherit`, and for an agent whose file sets its own `effort` (the last column of
+`scripts/model-inventory.sh`'s Agents section, `(none)` when unset): as with `model`, a passed
+value would override the agent's file. Left out, a subagent runs at its agent file's effort, or
+else at the session's.
 
 | Target | `subagent_type` | `model` |
 |---|---|---|
