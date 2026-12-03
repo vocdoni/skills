@@ -24,7 +24,7 @@ Don't add a `Co-authored-by` trailer for yourself to commits. The person running
 
 Every change that ends in a PR links to an issue, so the work can be found later and isn't done twice. When you start, look for one that already covers it: the issue the user named, one linked from the branch (a host development link, or a name like `58-fix-x`) or from its open PR, else a search of the repository's issues, closed ones included (`gh issue list --state all --search "<keywords>"`, `glab issue list --all --search "<keywords>"`). Reopen a fitting issue that was completed if the problem is back; if it was closed as not planned, tell the user before going on. If none fits, open one following the rules below just before you open the PR. When the work will not end in a PR, ask the user before opening an issue.
 
-Link the issue from the PR description with `Closes #N` and, on GitHub, also through the API, which shows the PR under the issue's Development whatever the PR's base (the body keyword alone links only PRs against the default branch):
+Link the issue from the PR description with `Closes #N` and, on GitHub, also through the API, which links it whatever the PR's base (the keyword alone links only PRs against the default branch):
 
 ```sh
 # node IDs: gh issue view N --json id -q .id ; gh pr view P --json id -q .id
@@ -32,7 +32,7 @@ gh api graphql -F issue=I_xxx -F pr=PR_xxx -f query='
   mutation($issue:ID!,$pr:ID!){addCloseIssueReferences(input:{issueId:$issue,pullRequestIds:[$pr]}){issue{number}}}'
 ```
 
-One PR closes one issue: when the work takes several PRs, the issue becomes an epic with one sub-issue per PR (see [Epics: wire the issues](#epics-wire-the-issues)). When an issue exists but there is no PR, put the same line in the final commit message. Questions, reviews and other work that changes nothing need no issue. If the repository has issues disabled, or you cannot search or create them, say so and carry on without one.
+One PR closes one issue: when the work takes several PRs, the issue becomes an epic with one sub-issue per PR (see [Epics: wire the issues](#epics-wire-the-issues)). When an issue exists but there is no PR, put `Closes #N` in the commit that finishes it and `Refs #N` in any earlier one. Questions, reviews and other work that changes nothing need no issue. If the repository has issues disabled, or you cannot search or create them, say so and carry on without one.
 
 ## Pull requests
 
@@ -40,7 +40,7 @@ Keep descriptions under ~15 lines of markdown, code blocks included: what change
 
 ## Epics: stack the PRs
 
-When an issue is an epic that takes several PRs, stack them: the first PR targets the base branch (`main`, `develop`) and each later one targets the branch of the PR before it. Don't open them all against the base branch: each then repeats or conflicts with the others' changes, reviewers can't see what is new in each, and every merge forces a rebase of the rest. Keep each PR to one reviewable step; each closes its own sub-issue and refs the epic (`Closes #N`, `Refs #E`).
+When an issue is an epic that takes several PRs, stack them: the first PR targets the base branch (`main`, `develop`) and each later one targets the branch of the PR before it. Don't open them all against the base branch: each then repeats or conflicts with the others' changes, reviewers can't see what is new in each, and every merge forces a rebase of the rest. Keep each PR to one reviewable step; each closes its own sub-issue and refs the epic (`Closes #N`, `Refs owner/repo#E` when the epic lives in another repository).
 
 On GitHub, manage the stack with the `gh stack` extension (`gh extension install github/gh-stack`) rather than chaining bases by hand:
 
@@ -56,18 +56,19 @@ gh stack merge --squash                   # once the whole stack is approved
 
 ## Epics: wire the issues
 
-An epic tracks one change across several PRs, often in several repositories. The host counts only what is wired, never what the body links, so:
+An epic tracks one change across several PRs, often in several repositories. The host counts only what is wired, never what its body links:
 
-- **One sub-issue per piece, attached directly to the epic.** The epic's progress counts only its direct children, so don't nest a per-repo sub-epic under it. A list of issues in the body tracks nothing.
-- **Every PR closes its own sub-issue,** linked as in [Track the work in an issue](#track-the-work-in-an-issue).
+- **One sub-issue per piece, in the repository of the PR that closes it, attached directly to the epic.** Refer to an issue in another repository as `owner/repo#N`; a bare `#N` means the PR's own repository. Its progress counts only direct children, so don't nest sub-epics.
+- **Every PR closes its own sub-issue,** linked as in [Track the work in an issue](#track-the-work-in-an-issue). The host closes it only when the PR reaches the default branch (`gh stack merge` does that for the whole stack); a PR merged into another branch leaves its sub-issue open, so close it by hand.
 - **Label the epic, its sub-issues and their PRs `epic-<slug>`,** so a PR list filters by epic. Labels are per repository: create the same name and color in each repository the epic touches.
 - **Mark "blocked by" only for a real dependency:** a piece that cannot be finished until another is merged or released (pinning a new proto version, adopting an SDK major). The order of releases towards production is not a blocker; say it in the epic body.
 - **A project board doesn't inherit sub-issues.** Add the epic; add a sub-issue only when that board needs it as its own card.
 
 ```sh
+# replace OWNER/*REPO by hand; gh fills {owner}/{repo} only for the current repository
 issue_id() { gh api "repos/$1/issues/$2" --jq .id; }   # REST takes the numeric id, not the number
-gh api -X POST repos/{owner}/{repo}/issues/E/sub_issues -F sub_issue_id="$(issue_id {owner}/{repo2} N)"
-gh api -X POST repos/{owner}/{repo}/issues/N/dependencies/blocked_by -F issue_id="$(issue_id {owner}/{repo2} B)"
+gh api -X POST repos/OWNER/EPIC_REPO/issues/E/sub_issues -F sub_issue_id="$(issue_id OWNER/SUB_REPO N)"
+gh api -X POST repos/OWNER/REPO/issues/N/dependencies/blocked_by -F issue_id="$(issue_id OWNER/BLOCKER_REPO B)"
 ```
 
 On GitLab, attach child issues to the epic and use linked items marked "blocks" / "is blocked by".
