@@ -50,7 +50,7 @@ Class: ${class:-<spike|bounded|architectural>}   Branch: ${branch:-<detached>}
 Repos: $root @ $base
 Budget: <dispatches> dispatches / <audits> audits   Used: 0 / 0
 Models: auditor=<target>  strong=<target>  standard=<target>  fast=<target>   (resolve with the model-router agent, see references/models.md)
-Effort: auditor=high  strong=high  standard=medium  fast=low   (owner or repo rules first, see references/models.md)
+Effort: auditor=<level>  strong=<level>  standard=<level>  fast=<level>   (defaults, owner rules and the session's level: see references/models.md)
 Created: $(date +%F)
 
 ## Lifecycle

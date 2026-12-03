@@ -100,9 +100,9 @@ the rest during recovery. Add a `Plan:` header line once the plan exists, fill i
 1. Find the workspace: `ls .delivery/` in the repo, or search for `progress.md` files.
 2. Read `progress.md` in full. The header names the spec, the plan and the resolved models, and
    the lifecycle shows the phase. Keep dispatching to the targets on the `Models:` line, at the
-   levels on the `Effort:` line. If the `Models:` line still shows `<target>` placeholders,
-   resolve the roles again with [models.md](models.md) before any dispatch. If there is no
-   `Effort:` line (a ledger from before it existed), write one under `Models:` as
+   levels on the `Effort:` line. If either line still shows `<target>` or `<level>`
+   placeholders, resolve it again with [models.md](models.md) before any dispatch. If there is
+   no `Effort:` line (a ledger from before it existed), write one under `Models:` as
    [models.md](models.md#the-effort-line) says.
 3. Check each repo's `git log --oneline <base>..HEAD` against the ledger:
    - a commit with no `complete` line means the task finished but was never reviewed, so

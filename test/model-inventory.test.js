@@ -27,10 +27,11 @@ function writeFile(file, content) {
   fs.writeFileSync(file, content);
 }
 
-function agent(name, model, tools, description) {
+function agent(name, model, tools, description, effort) {
   const lines = ['---', `name: ${name}`, `description: ${description}`];
   if (model) lines.push(`model: ${model}`);
   if (tools) lines.push(`tools: ${tools}`);
+  if (effort) lines.push(`effort: ${effort}`);
   return lines.concat('---', '', 'Body.', '').join('\n');
 }
 
@@ -62,7 +63,7 @@ function fixture() {
   // A git hook running this suite exports GIT_DIR, which would point git init at the real repo.
   const gitEnv = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_')));
   assert.equal(spawnSync('git', ['init', '-q', repo], { env: gitEnv }).status, 0);
-  writeFile(path.join(repo, '.claude/agents/reviewer.md'), agent('reviewer', '"claude-gpt-6-astra"', 'Read, Grep, Glob', 'Read-only reviewer.'));
+  writeFile(path.join(repo, '.claude/agents/reviewer.md'), agent('reviewer', '"claude-gpt-6-astra"', 'Read, Grep, Glob', 'Read-only reviewer.', 'xhigh'));
   const cwd = path.join(repo, 'sub');
   fs.mkdirSync(cwd);
   return { home, cwd };
@@ -207,13 +208,13 @@ describe('model-inventory.sh', { skip: SKIP }, () => {
     }
   });
 
-  test('lists user, project and plugin agents with model, tools and a short description', () => {
+  test('lists user, project and plugin agents with model, tools, a short description and effort', () => {
     const fx = fixture();
     const { out } = run(['--offline'], fx);
     const agents = section(out, 'Agents').lines;
     assert.equal(agents.length, 3, agents.join('\n'));
-    assert.ok(agents.includes('glm-worker\tclaude-glm-5.3\tRead, Edit\tGLM worker.'));
-    assert.ok(agents.includes('reviewer\tclaude-gpt-6-astra\tRead, Grep, Glob\tRead-only reviewer.'));
+    assert.ok(agents.includes('glm-worker\tclaude-glm-5.3\tRead, Edit\tGLM worker.\t(none)'));
+    assert.ok(agents.includes('reviewer\tclaude-gpt-6-astra\tRead, Grep, Glob\tRead-only reviewer.\txhigh'));
     const router = agents.find((line) => line.startsWith('agentic-dev:model-router\tsonnet\t'));
     assert.ok(router, agents.join('\n'));
     assert.equal(router.split('\t')[3].length, 100);

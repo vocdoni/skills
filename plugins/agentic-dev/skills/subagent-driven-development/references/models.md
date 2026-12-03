@@ -102,15 +102,19 @@ Effort: auditor=high  strong=high  standard=medium  fast=low
 ```
 
 - Same grammar as the `Models:` line: `<role>=<level>`, two spaces apart, on one physical line.
-  `<level>` is `low`, `medium`, `high`, `xhigh` or `max`.
+  `<level>` is `low`, `medium`, `high`, `xhigh`, `max`, or `inherit`: dispatch with no `effort`,
+  so the subagent thinks as hard as the session.
 - Start from the Effort column of the table. An owner or repo rule that sets an effort wins, as
-  it does for models. Otherwise, if the session runs above `high`, raise the auditor and strong
-  roles to the session's level: the defaults save on implementers, never on audits. Never
-  write `max` unless the owner, the repo or the session's own level asks for it.
+  it does for models. Otherwise the defaults save on implementers, never on audits: if the
+  session runs above `high`, raise the auditor and strong roles to its level, and if you cannot
+  tell the session's level, write `inherit` for both. A session below a role's default does not
+  lower it; only an owner or repo rule does. Never write `max` unless the owner, the repo or the
+  session's own level asks for it.
 - Write the line yourself when you copy the router's `Models:` line; the router does not set it.
   A re-route keeps the role's effort.
-- Every dispatch passes the role's level as `effort`, unless the target is an agent whose file
-  sets its own ([dispatch.md](dispatch.md#dispatching-to-a-target)). A skill built on this one
+- Every dispatch passes the role's level as `effort`, unless the level is `inherit` or the
+  target is an agent whose file sets its own: the last column of the inventory's Agents section
+  ([dispatch.md](dispatch.md#dispatching-to-a-target)). A skill built on this one
   states only the roles whose effort it changes.
 - A change mid-delivery, at the owner's request or yours, gets a log line such as
   `Effort change: standard medium -> high (owner asked)`, and the header line is updated.

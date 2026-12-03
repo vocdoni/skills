@@ -18,7 +18,7 @@ after(() => {
 // The Effort column of the model roles table in models.md, as an Effort line.
 function defaultEffortLine() {
   const md = fs.readFileSync(path.join(SKILL, 'references/models.md'), 'utf8');
-  const rows = md.split('\n').filter((l) => /^\| \*\*(auditor|strong|standard|fast) model\*\* \|/.test(l));
+  const rows = md.split(/\r?\n/).filter((l) => /^\| \*\*(auditor|strong|standard|fast) model\*\* \|/.test(l));
   assert.equal(rows.length, 4, 'models.md lists the four model roles');
   const pairs = rows.map((row) => {
     const cells = row.split('|').map((c) => c.trim());
@@ -29,11 +29,14 @@ function defaultEffortLine() {
 }
 
 // A git hook running this suite exports GIT_DIR and friends, and the user's git config may add
-// hooks of its own: run git with neither, in a temp HOME.
+// hooks of its own: run git with neither, in a temp HOME and with no global or system config.
 const env = {
-  ...Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_'))),
+  ...Object.fromEntries(
+    Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_') && k !== 'XDG_CONFIG_HOME'),
+  ),
   HOME: fs.mkdtempSync(path.join(tmpRoot, 'home-')),
   GIT_CONFIG_NOSYSTEM: '1',
+  GIT_CONFIG_GLOBAL: os.devNull,
 };
 
 function git(...args) {
@@ -42,7 +45,7 @@ function git(...args) {
 }
 
 function effortLines(text) {
-  return text.split('\n').filter((l) => l.startsWith('Effort: '));
+  return text.split(/\r?\n/).filter((l) => l.startsWith('Effort: '));
 }
 
 test('the defaults set an effort level for every model role', () => {
@@ -58,7 +61,7 @@ test('the ledger example and the Effort line example use the models.md defaults'
   }
 });
 
-test('init-workspace.sh writes the default Effort line under Models', { skip: SKIP }, () => {
+test('init-workspace.sh writes an unresolved Effort line under Models', { skip: SKIP }, () => {
   const repo = fs.mkdtempSync(path.join(tmpRoot, 'repo-'));
   git('init', '-q', repo);
   // The script records HEAD, so the repo needs a commit.
@@ -74,5 +77,6 @@ test('init-workspace.sh writes the default Effort line under Models', { skip: SK
   const at = ledger.findIndex((l) => l.startsWith('Effort: '));
   assert.ok(at > 0, 'the ledger has an Effort line');
   assert.match(ledger[at - 1], /^Models: /);
-  assert.ok(ledger[at].startsWith(`${defaultEffortLine()}   (`), ledger[at]);
+  // Placeholders, like Models:, so recovery cannot mistake the scaffold for a resolved line.
+  assert.ok(ledger[at].startsWith('Effort: auditor=<level>  strong=<level>  standard=<level>  fast=<level>   ('), ledger[at]);
 });
