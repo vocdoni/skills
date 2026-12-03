@@ -25,7 +25,7 @@ async function waitForElectionReady(c: VocdoniSDKClient, id: string) {
 
 async function main() {
   const creator = Wallet.createRandom();
-  const client = new VocdoniSDKClient({ env: EnvOptions.STG, wallet: creator });
+  const client = new VocdoniSDKClient({ env: EnvOptions.DEV, wallet: creator });
   await client.createAccount();
 
   // Voters with explicit weights (1, 2, 4, 8, 16 — geometric for visibility)
@@ -60,7 +60,7 @@ async function main() {
   // Cast votes: voters 0,2,4 say Yes; 1,3 say No
   await Promise.all(
     voters.map(async (voter, i) => {
-      const c = new VocdoniSDKClient({ env: EnvOptions.STG, wallet: voter, electionId });
+      const c = new VocdoniSDKClient({ env: EnvOptions.DEV, wallet: voter, electionId });
       await c.submitVote(new Vote([i % 2]));
     }),
   );

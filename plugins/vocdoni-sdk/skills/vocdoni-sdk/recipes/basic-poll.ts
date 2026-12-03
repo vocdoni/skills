@@ -9,8 +9,8 @@
  *   - cast every voter's vote
  *   - read results
  *
- * Runs against EnvOptions.STG (recommended testing env). Replace STG with PROD
- * for real elections (and supply a faucet package to createAccount).
+ * Runs against EnvOptions.DEV (the STG faucet is down). For PROD, pass
+ * createAccount({ faucetPackage }) signed by a funded account.
  *
  * Usage:
  *   yarn add @vocdoni/sdk @ethersproject/wallet
@@ -39,8 +39,8 @@ async function waitForElectionReady(client: VocdoniSDKClient, id: string): Promi
 async function main() {
   // 1. Creator client + account
   const creator = Wallet.createRandom();
-  const client = new VocdoniSDKClient({ env: EnvOptions.STG, wallet: creator });
-  await client.createAccount(); // faucet runs automatically on STG/DEV
+  const client = new VocdoniSDKClient({ env: EnvOptions.DEV, wallet: creator });
+  await client.createAccount(); // faucet runs automatically when no faucetPackage is passed
 
   // 2. Build a census of 5 random voters (all weight = 1)
   const voters: Wallet[] = [];
@@ -74,7 +74,7 @@ async function main() {
   // 5. Cast each voter's vote in parallel — one client per voter
   await Promise.all(
     voters.map(async (voter, i) => {
-      const c = new VocdoniSDKClient({ env: EnvOptions.STG, wallet: voter, electionId });
+      const c = new VocdoniSDKClient({ env: EnvOptions.DEV, wallet: voter, electionId });
       // Alternate Yes/No so we see both columns
       const voteId = await c.submitVote(new Vote([i % 2]));
       console.log(`voter ${i} voted: ${voteId}`);
