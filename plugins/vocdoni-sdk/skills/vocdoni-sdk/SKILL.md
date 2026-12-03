@@ -111,7 +111,7 @@ const result = await client.fetchElection();
 console.log(result.results); // [[ "1", "0" ]]  → 1 vote for choice 0 ("Yes")
 ```
 
-This is the spine of every Vocdoni flow. Every variant — CSP, weighted, token-gated, quadratic, ranked — is the same shape with a different census, a different election variant class, and/or different `voteType` parameters.
+This is the spine of every Vocdoni flow. Every variant (CSP, weighted, quadratic, ranked) is the same shape with a different census, a different election variant class, and/or different `voteType` parameters.
 
 ## Mental model
 
