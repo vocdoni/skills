@@ -59,7 +59,9 @@ function fixture() {
   writeFile(path.join(home, '.claude/agents/notes.txt'), 'not an agent');
 
   const repo = fs.mkdtempSync(path.join(tmpRoot, 'repo-'));
-  assert.equal(spawnSync('git', ['init', '-q', repo]).status, 0);
+  // A git hook running this suite exports GIT_DIR, which would point git init at the real repo.
+  const gitEnv = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_')));
+  assert.equal(spawnSync('git', ['init', '-q', repo], { env: gitEnv }).status, 0);
   writeFile(path.join(repo, '.claude/agents/reviewer.md'), agent('reviewer', '"claude-gpt-6-astra"', 'Read, Grep, Glob', 'Read-only reviewer.'));
   const cwd = path.join(repo, 'sub');
   fs.mkdirSync(cwd);
