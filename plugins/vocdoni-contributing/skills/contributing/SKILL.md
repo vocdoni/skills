@@ -60,7 +60,7 @@ An epic tracks one change across several PRs, often in several repositories. The
 
 - **One sub-issue per repository (its PR or stack), opened there and attached directly to the epic.** The epic's progress counts only direct children, so don't nest sub-epics.
 - **Each PR closes its repository's sub-issue,** linked as in [Track the work in an issue](#track-the-work-in-an-issue).
-- **Label the epic, its sub-issues and their PRs `epic-<slug>`,** so a PR list filters by epic. Labels are per repository: create the same name and color in each repository the epic touches.
+- **Label the epic, its sub-issues and their PRs `epic-<slug>`,** so a PR list filters by epic. Labels are per repository: create the same name and color in each repository the epic touches, and give each epic its own color.
 - **Mark "blocked by" only for a real dependency:** a piece that cannot be finished until another is merged or released (pinning a new proto version, adopting an SDK major). The order of releases towards production is not a blocker; say it in the epic body.
 - **A project board doesn't inherit sub-issues.** Add the epic; add a sub-issue only when that board needs it as its own card.
 
