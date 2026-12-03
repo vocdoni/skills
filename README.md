@@ -57,7 +57,7 @@ This is a **remote plugin**: the skill lives in the [davinci-sdk repo][davinci-s
 
 | Skill                      | What it covers                                                                                          |
 | -------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `vocdoni-sdk`              | [`@vocdoni/sdk`][sdk] reference — client, accounts, census, election variants, CSP — plus runnable recipes. Anonymous (ZK) voting and Census3 are kept only to read old code: the chain no longer supports them. |
+| `vocdoni-sdk`              | [`@vocdoni/sdk`][sdk] 0.10.0 reference — client, accounts, census, election variants, CSP (including weighted CSP votes) and vote memos — plus runnable recipes, and what to use instead of the anonymous voting, Census3 and remote-signer features the chain and the SaaS no longer support. |
 | `vocdoni-ballot-protocol`  | The ballot and results data model the chain enforces: ballot encoding, results matrix, parameter semantics, which rules are checked at submission and which at tally. Applies to `@vocdoni/sdk` vote types and to the Integrator SDK's `ballotProtocol` alike. |
 
 Building the voting UI itself? [`vocdoni-ui-style`](#-vocdoni-ui-style--vocdoni-look-and-feel) (listed under the team skills) carries the product look of the Vocdoni app, including the white-label accent for an organization's own color.
