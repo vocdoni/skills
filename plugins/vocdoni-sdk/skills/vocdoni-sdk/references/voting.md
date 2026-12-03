@@ -160,7 +160,7 @@ If you call them without setting `electionId` (and without an `electionId` optio
 
 ```ts
 const client = new VocdoniSDKClient({ env: EnvOptions.DEV, wallet: creator });
-await client.createAccount();
+await client.createAccount({ sik: false });
 // … create election …
 client.setElectionId(electionId);
 

@@ -79,9 +79,9 @@ Companion to the [[vocdoni-sdk]] skill. Use this when debugging a thrown error o
 | ----------------------------------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------ |
 | `endpoint removed: <METHOD> <path>: <reason>` (code 4067)               | Old SDK calling a route the chain dropped.                         | Upgrade to `@vocdoni/sdk` 0.10.0; `removed-features.md` names the replacement.       |
 | `anonymous process not supported`; HTTP 410 on `POST /censuses/zkweighted` | `electionType.anonymous = true`.                                | Drop the flag. See `removed-features.md`.                                            |
-| `census origin <X> not supported for new process`; `census origin not compatible` on votes | Token census (Census3); the sequencer rejects the origin. | Build a `WeightedCensus` from a snapshot of the holders.                             |
+| `VocdoniCensus3Client` call fails with HTTP 404 (PROD) or a DNS `ENOTFOUND` error (DEV/STG) | Census3 is shut down. | Build a `WeightedCensus` from a snapshot of the holders, with bigint weights (`removed-features.md`). |
 | Signing calls fail against the Vocdoni SaaS (`RemoteSigner`)            | The SaaS removed `/transactions*` in October 2026.                 | Sign with a local `Wallet`, or run your own signer service.                          |
-| TLS handshake error from `api-stg.faucet.vocdoni.net`                  | The STG faucet fails its TLS handshake.                            | Use `EnvOptions.DEV`; see `removed-features.md`.                                     |
+| TLS handshake error from `api-stg.faucet.vocdoni.net`                  | The STG faucet fails its TLS handshake.                            | Use `EnvOptions.DEV` or a `faucetPackage`; see `removed-features.md`.               |
 
 ## General debugging checklist
 

@@ -15,7 +15,7 @@ Use cases: KYC-gated elections, allowlist memberships managed in a CRM, anti-Syb
 
 The SDK ships against [`vocdoni/blind-csp`](https://github.com/vocdoni/blind-csp); the wire shape is theirs.
 
-> **SDK 0.10.0 needs a CSP that uses the V2 salt.** Since 0.10.0, CSP elections are published as census origin `OFF_CHAIN_CA_V2`. The sequencer derives the salt as `keccak256(processID || weight as 32-byte big-endian)[:20]` and requires weight < 2^160. `vocdoni/blind-csp` v0.2.0 and later derive that salt for these elections; older releases use the legacy salt (`processID[:20]`), so their signatures fail. Upgrade `blind-csp` to v0.2.0 or later. saas-backend's CSP implements V2 with per-voter weights.
+> **SDK 0.10.0 needs a CSP that uses the V2 salt.** Since 0.10.0, CSP elections are published as census origin `OFF_CHAIN_CA_V2`. The sequencer derives the salt as `keccak256(processID || weight as 32-byte big-endian)[:20]` and requires weight < 2^160. `vocdoni/blind-csp` v0.2.0 and later derive that salt for these elections; older releases use the legacy salt (`processID[:20]`), so their signatures fail. Upgrade `blind-csp` to v0.2.0 or later. v0.2.0 signs weight 1 for every voter, so it cannot serve weighted votes (see below).
 
 ## Creating a CSP-gated election
 
@@ -141,7 +141,7 @@ const vote = client.cspVote(new Vote([0]), sig);                       // weight
 - `weight` is a bigint in [1, 2^160). An explicit `0n` throws. Use the weight the CSP authorised for this voter.
 - Omit `weight` from `cspVote` to reuse the one `cspSign` signed. Passing a different one throws `Vote weight (X) does not match the weight signed by the CSP (Y)`.
 - A wrong weight fails signature verification on the chain, because the V2 salt includes the weight.
-- `vocdoni/blind-csp` issues no per-voter weights: v0.2.0 signs every vote with weight 1. Weighted votes need a CSP that signs per-voter weights with the V2 salt, such as saas-backend's.
+- **A weighted CSP vote needs a CSP that signs per-voter weights.** `vocdoni/blind-csp` v0.2.0 signs every vote with weight 1, so it cannot authorise a weight. The Vocdoni SaaS CSP signs per-voter weights with the V2 salt, but it is reached through [[vocdoni-integrator-sdk]], not through `@vocdoni/sdk`: `CspCensus` calls the blind-csp routes (`/auth/elections/...`), and a `CspCensus` pointed at saas-backend gets 404, because saas-backend exposes a different API (routes under `/processes/{processId}/`: `auth/{step}`, `sign`, `blind-point`, `blind-sign`). With `@vocdoni/sdk`, weighted CSP votes need a CSP you run that implements the blind-csp API and signs weights with the V2 salt.
 
 ### `cspUrl()` and `cspInfo()`
 

@@ -10,7 +10,7 @@
  *   - read results
  *
  * Runs against EnvOptions.DEV, whose faucet funds the creator account. For PROD,
- * pass createAccount({ faucetPackage }) signed by a funded account.
+ * pass createAccount({ faucetPackage, sik: false }) signed by a funded account.
  *
  * Usage:
  *   yarn add @vocdoni/sdk @ethersproject/wallet
@@ -40,7 +40,7 @@ async function main() {
   // 1. Creator client + account
   const creator = Wallet.createRandom();
   const client = new VocdoniSDKClient({ env: EnvOptions.DEV, wallet: creator });
-  await client.createAccount(); // faucet runs automatically when no faucetPackage is passed
+  await client.createAccount({ sik: false }); // faucet runs automatically when no faucetPackage is passed
 
   // 2. Build a census of 5 random voters (all weight = 1)
   const voters: Wallet[] = [];

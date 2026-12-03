@@ -19,6 +19,7 @@ description: Legacy. Use this skill when maintaining existing code that uses the
 > - **Anonymous (ZK) voting** is rejected at election creation; the SIK and circuit routes return 410.
 > - **Census3** is shut down, so `VocdoniCensus3Client`, `TokenCensus` and `StrategyCensus` fail.
 > - **RemoteSigner** against the SaaS can log in but cannot sign: its `/transactions` routes are gone.
+> - **CSP elections need the V2 salt.** 0.10.0 publishes them as `OFF_CHAIN_CA_V2`, so the CSP must be `vocdoni/blind-csp` v0.2.0 or later (see `references/removed-features.md`).
 > - **Test on `EnvOptions.DEV`.** Its faucet funds accounts automatically. If the STG faucet fails, see `references/removed-features.md`.
 >
 > What breaks and what to use instead: `references/removed-features.md`.
@@ -80,7 +81,7 @@ const creator = Wallet.createRandom();
 const client = new VocdoniSDKClient({ env: EnvOptions.DEV, wallet: creator });
 
 // 2. Bootstrap the creator's account on the Vocdoni chain (faucet runs automatically when no faucetPackage is passed).
-await client.createAccount();
+await client.createAccount({ sik: false });
 
 // 3. Build a census of eligible voters.
 const census = new PlainCensus();

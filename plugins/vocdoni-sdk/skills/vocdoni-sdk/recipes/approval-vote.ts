@@ -30,7 +30,7 @@ async function waitForElectionReady(c: VocdoniSDKClient, id: string) {
 async function main() {
   const creator = Wallet.createRandom();
   const client = new VocdoniSDKClient({ env: EnvOptions.DEV, wallet: creator });
-  await client.createAccount();
+  await client.createAccount({ sik: false });
 
   const voters: Wallet[] = Array.from({ length: VOTERS_NUM }, () => Wallet.createRandom());
   const census = new PlainCensus();

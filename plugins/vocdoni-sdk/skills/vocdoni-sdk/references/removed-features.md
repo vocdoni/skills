@@ -9,10 +9,10 @@ The chain is now [[vocdoni-sequencer]]. A removed route answers HTTP 410 with AP
 | `electionType: { anonymous: true }` | census publish returns 410 | [Anonymous election flag](#anonymous-election-flag) |
 | `AnonymousVote`, circuits, SIK and ZK services | `/siks/*` or `/chain/info/circuit` return 410 | [Anonymous voting classes](#anonymous-voting-classes) |
 | `sik`, `password`, `temporarySecretIdentity` | silently ignored | [SIK options](#sik-options) |
-| `VocdoniCensus3Client`, `TokenCensus`, `StrategyCensus` | census origin rejected | [Census3](#census3) |
+| `VocdoniCensus3Client`, `TokenCensus`, `StrategyCensus` | every Census3 call fails (HTTP 404 on PROD, DNS error on DEV/STG) | [Census3](#census3) |
 | `RemoteSigner` against the SaaS | signing fails | [RemoteSigner](#remotesigner) |
 | `@vocdoni/sdk` 0.8.3 and older | paginated or count calls return 410 | [Old SDK and upgrading to 0.10.0](#old-sdk-and-upgrading-to-0100) |
-| `EnvOptions.STG` faucet | TLS handshake fails | [STG faucet](#stg-faucet) |
+| `EnvOptions.STG` faucet | Can fail its TLS handshake | [STG faucet](#stg-faucet) |
 | CSP elections on 0.10.0 with `blind-csp` older than v0.2.0 | votes fail signature verification | [CSP salt (blind-csp)](#csp-salt-blind-csp) |
 
 ## Anonymous election flag
@@ -48,7 +48,7 @@ The chain is now [[vocdoni-sequencer]]. A removed route answers HTTP 410 with AP
 
 **`VocdoniCensus3Client`, `TokenCensus`, `StrategyCensus`**
 
-**What happens now:** Census3 is shut down. Token census origins are rejected: `census origin <X> not supported for new process` on creation, and `census origin not compatible` on votes.
+**What happens now:** Census3 is shut down. Every `VocdoniCensus3Client` call fails: PROD (`census3.vocdoni.io`) answers HTTP 404, and the DEV and STG Census3 hosts do not resolve (DNS error). The chain does not reject these censuses: `TokenCensus` and `StrategyCensus` publish as `CensusType.WEIGHTED` (origin `OFF_CHAIN_TREE_WEIGHTED`), which it accepts. The failure is the Census3 call that feeds them.
 
 **Do instead:** snapshot the holders yourself (indexer, explorer or RPC) and build a `WeightedCensus` with the balances as `bigint` weights.
 
@@ -74,15 +74,16 @@ The chain is now [[vocdoni-sequencer]]. A removed route answers HTTP 410 with AP
 
 - Code that used the `cspSign` result as a string must pass the object to `cspVote`, or read `.signature` from it. `new CspVote` still takes the string.
 - An explicit weight of `0n` now throws. Omit the weight to reuse the one the CSP signed.
+- CSP elections now publish as `OFF_CHAIN_CA_V2`, so the CSP must derive the V2 salt: use `vocdoni/blind-csp` v0.2.0 or later. See [CSP salt (blind-csp)](#csp-salt-blind-csp).
 - Details and examples are in `csp.md`.
 
 ## STG faucet
 
 **`EnvOptions.STG` with `createAccount()` and no `faucetPackage`**
 
-**What happens now:** as of 2026-12-03 the STG faucet (`api-stg.faucet.vocdoni.net`) fails the TLS handshake. When it works again, STG needs no special handling.
+**What happens now:** the STG faucet (`api-stg.faucet.vocdoni.net`) can fail its TLS handshake. When it works, STG needs no special handling.
 
-**Do instead:** use `EnvOptions.DEV` for testing, or pass a `faucetPackage` signed by a funded account.
+**Do instead:** if the STG faucet fails (for example a TLS handshake error from `api-stg.faucet.vocdoni.net`), use `EnvOptions.DEV` for testing, or pass a `faucetPackage` signed by a funded account.
 
 ## CSP salt (blind-csp)
 
@@ -93,5 +94,5 @@ The chain is now [[vocdoni-sequencer]]. A removed route answers HTTP 410 with AP
 **Do instead:**
 
 - Upgrade `blind-csp` to v0.2.0 or later. It derives the V2 salt for these elections, but signs weight 1 for every voter, so it serves unweighted votes only.
-- For weighted votes, use a CSP that signs per-voter weights, such as saas-backend's (see `csp.md`).
+- For weighted votes, `@vocdoni/sdk` needs a CSP that implements the blind-csp API and signs per-voter weights with the V2 salt. The Vocdoni SaaS CSP signs weights but is reached through [[vocdoni-integrator-sdk]], not this SDK (see `csp.md`).
 - Last resort, for a CSP you cannot upgrade: pin `@vocdoni/sdk` 0.9.x. The chain still accepts legacy `OFF_CHAIN_CA` elections (what 0.9.x creates) with a deprecation warning, but plans to reject them.

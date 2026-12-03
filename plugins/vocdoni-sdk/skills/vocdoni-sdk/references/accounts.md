@@ -9,7 +9,7 @@ Every signer that wants to **create elections** must first register an account o
 ## Bootstrap a new account
 
 ```ts
-await client.createAccount();
+await client.createAccount({ sik: false });
 ```
 
 `createAccount` is idempotent: it fetches the account if it already exists, otherwise it registers it. It calls the faucet automatically whenever no `faucetPackage` is passed. Safe to call on every app start.
@@ -61,6 +61,7 @@ await client.createAccount({
       // value can be any JSON: string, number, array, object
     ],
   }),
+  sik: false,
 });
 ```
 
@@ -102,10 +103,10 @@ Use `fetchAccount(address?)` when you want to **assert** the account exists and 
 
 ## Faucet
 
-`createAccount()` auto-collects tokens from the env faucet whenever no `faucetPackage` is passed. Use DEV for testing. If the STG faucet fails its TLS handshake, see `removed-features.md`; passing a `faucetPackage` skips the faucet call on any env. PROD's faucet (`https://api-faucet.vocdoni.io/v2`) answers with a small package (5 tokens at last check). After creation you can also top up:
+`createAccount()` auto-collects tokens from the env faucet whenever no `faucetPackage` is passed. Use DEV for testing. If the STG faucet fails its TLS handshake, see `removed-features.md`; passing a `faucetPackage` skips the faucet call on any env. PROD's faucet (`https://api-faucet.vocdoni.io/v2`) answers with a small package. After creation you can also top up:
 
 ```ts
-const info = await client.createAccount();
+const info = await client.createAccount({ sik: false });
 if (info.balance === 0) {
   await client.collectFaucetTokens(); // uses the env faucet
 }
@@ -121,7 +122,7 @@ const parsed = client.parseFaucetPackage(b64);     // decode the base64
 For real budgets on PROD, pass a faucet package signed by a funded account:
 
 ```ts
-await client.createAccount({ faucetPackage: '<base64 string from a funded account>' });
+await client.createAccount({ faucetPackage: '<base64 string from a funded account>', sik: false });
 ```
 
 The SDK's `faucetPackage` is the base64 of a JSON object, not of the protobuf. `parseFaucetPackage` runs `JSON.parse(base64decode(pkg))` and reads two fields:

@@ -39,7 +39,7 @@ async function main() {
   // 1. Creator side: build an election with a CspCensus
   const creator = Wallet.createRandom();
   const adminClient = new VocdoniSDKClient({ env: EnvOptions.DEV, wallet: creator });
-  await adminClient.createAccount();
+  await adminClient.createAccount({ sik: false });
 
   const census = new CspCensus(CSP_PUBKEY, CSP_URL);
 
