@@ -21,11 +21,19 @@ Its roles, model resolution, dispatching, review discipline, owner gates and led
 unchanged; this skill replaces its lifecycle, budget and audit prompts with the review loop
 below.
 
+**After a compaction, before acting, re-read this SKILL.md in full** from its base directory
+(shown when the skill loaded), and the `references/` files it names. Claude Code keeps only the
+first 5,000 tokens of an invoked skill after compaction, and `disable-model-invocation` stops it
+being reloaded, so the sections below would otherwise be lost mid-run. The ledger's `Skill:` line
+holds this file's path.
+
 ## Required skills
 
-Load each of these with the Skill tool before anything else. If one is missing, stop and tell
-the owner which plugin to install (`claude plugin install <plugin>@vocdoni`); never substitute
-another skill for it.
+Load each of these with the Skill tool before anything else. Each may resolve by its
+plugin-qualified name or, under an npx install (which installs skills under bare names), by its
+bare name, such as `subagent-driven-development`. Load it under whichever resolves. Stop only if
+neither does: tell the owner which plugin to install (`claude plugin install <plugin>@vocdoni`);
+never substitute another skill for it.
 
 | Skill | Plugin | Who gets it |
 |---|---|---|
@@ -44,8 +52,8 @@ Every subagent prompt names the skills it must load, the repo's instruction file
 Dispatch each role to its target on the ledger's `Models:` line, as agentic-dev's
 `references/dispatch.md` says, and pass an explicit `effort` on every dispatch to a
 `general-purpose@<alias>` target. Left out, that subagent runs at the session's effort, and the
-loop multiplies the cost by six reviewers per iteration. A named-agent target runs at the effort
-its definition sets: omit `effort` there, as `dispatch.md` omits `model`, so the agent file wins.
+loop multiplies the cost by six reviewers per iteration. Omit `effort` only where `dispatch.md`
+says to: an `inherit` level, or a named agent whose file sets its own.
 
 | Role | Model role | Effort |
 |---|---|---|
@@ -66,18 +74,23 @@ adds uncertain findings; the planner is where false positives get rejected, so i
    `/` replaced by `-`. On a detached HEAD, stop and ask the owner to check out a branch: the
    workspace name, the commits and the review all need one. If its `progress.md`
    exists with item `9.` unticked, do not initialize again; recover from it instead. Resume works
-   at iteration granularity, not mid-phase: an interrupted phase is redone, never patched up. This
-   replaces agentic-dev's recovery steps keyed on `Task N` lines, which this ledger does not write.
+   at iteration granularity, not mid-phase: an interrupted phase is redone, never patched up,
+   except D, which resumes per task (see below) because the implementer's edits cannot be safely
+   discarded. This replaces agentic-dev's recovery steps keyed on `Task N` lines, which this ledger
+   does not write.
    Ask the owner again about each `Pending owner` line that no `Owner` line answers (a later
    `Owner` line about another question does not count), and never answer it yourself. Then take
-   the first case that applies:
+   the first case that applies (run the base check of section 2 A before any case that continues
+   the run):
    - **Item `1.` unticked:** initialization did not finish. Redo steps 3-11, reusing the existing
      ledger and `rejected.md` in step 5.
    - **`Status: CONVERGED`:** tick item `9.` and send the final report.
-   - **`Status: BLOCKED` or `INCOMPLETE` with no later `Owner: continue` line:** ask the owner
-     whether to continue or start over. To continue, log `Owner: continue, budget <total>
-     iterations`, update the header's `Budget:`, and start the next iteration at phase A. To start
-     over, archive the workspace as in step 5.
+   - **`Status: BLOCKED` or `INCOMPLETE` with no later `Owner: continue` line:** if a later
+     `Owner: accept` line exists, tick item `9.` and send the final report. Otherwise ask the
+     owner whether to continue, start over or accept the outcome. To continue, log `Owner:
+     continue, budget <total> iterations`, update the header's `Budget:`, and start the next
+     iteration at phase A. To start over, archive the workspace as in step 5. To accept, log
+     `Owner: accept <status>`, tick item `9.` and send the final report.
    - **`Iter N: G done: …, accepted 0` with no `Status:` line after it:** log `Status: CONVERGED`, tick item
      `9.` and send the final report.
    - **Otherwise**, let `N` be the highest iteration in the log (1 if none):
@@ -85,9 +98,14 @@ adds uncertain findings; the planner is where false positives get rejected, so i
        have run yet);
      - `Iter N: D done` or `Iter N: abandoned` (or the last line is `Owner: continue`): start
        iteration `N+1`;
-     - a D line but no `D done`: the implementer may have left work behind. Verify the tree as
-       phase D does (against `iter-N/snapshot`, including commits with no `complete` line), log
-       `Iter N: D done: recovered`, then start iteration `N+1`;
+     - a D line but no `D done`: the implementer may have left a task half done. Check `git status`
+       and the diff against `iter-N/snapshot` for partial edits, and `git log` for commits with no
+       `complete` line. Keep partial edits: never reset or discard them (in no-commit mode they are
+       mixed with the owner's edits); the implementer finishes them. A commit with no `complete`
+       line is a finished but unreviewed task: review it and log its `complete` line. Then dispatch
+       each plan task with no `Iter N: D <task-id> complete` line, in dependency order, telling the
+       implementer which edits are partial. Run D's verification, log `Iter N: D done`, then start
+       iteration `N+1`;
      - otherwise (interrupted in B, C or G, before any implementer ran): log
        `Iter N: abandoned (restart)`, lower the header's `Used:` by one (an abandoned iteration
        does not count), and start iteration `N+1`. Its new reports get new IDs, so nothing from
@@ -109,14 +127,20 @@ adds uncertain findings; the planner is where false positives get rejected, so i
    A SHA is used as given, but if `git cat-file -e '<sha>^{commit}'` fails, fetch it first
    (`git fetch <remote> <sha>`), which needs the full 40-character SHA; ask the owner for it if
    you only have an abbreviated one. If the base is still ambiguous, ask the owner; never guess.
-4. Record the merge base: `git merge-base <base-ref> HEAD`. This SHA is fixed for the whole run;
-   every review compares against it, even if the base ref moves. Exit 128 ("Not a valid commit
+4. Record the merge base: `git merge-base <base-ref> HEAD`. This SHA is fixed unless the owner
+   moves it in phase A; every review compares against it, even if the base ref moves; section 2 A
+   checks that it is still the merge base. Exit 128 ("Not a valid commit
    name" or "Not a valid object name") means the base itself is missing: go back to step 3. In a shallow clone it can find
    nothing and exit 1 with no output; then deepen the remote the current branch tracks
    (`git config branch.<branch>.remote`), not necessarily the base `<remote>`: in a fork clone
    the shallow boundary is `origin`'s. Use `git fetch --deepen=<n> <that-remote>` or
    `--unshallow`, and retry. On a detached HEAD, a branch with no remote, or one whose remote is
    `.` (it tracks a local branch), ask the owner. Never review without a merge base.
+   Then check there is something to review. If HEAD equals `<base-ref>` or is an ancestor of it
+   (`git merge-base --is-ancestor HEAD <base-ref>`), or `git diff <base-sha>` is empty and no
+   untracked source file exists, stop and ask the owner. If the branch has the base branch's name,
+   ask the owner before any commit goes onto it (step 10): a fork's `main` reviewed against upstream
+   `main` is normal. Never dispatch reviewers on an empty diff.
 5. Create the workspace `.delivery/review-<slug>/`. To archive an earlier run (one that converged,
    or one the owner chose to start over), move it first:
    `mkdir -p .delivery/archive && mv .delivery/review-<slug> .delivery/archive/review-<slug>-$(date +%Y%m%d-%H%M%S)-$$`,
@@ -169,7 +193,8 @@ adds uncertain findings; the planner is where false positives get rejected, so i
     commits on this branch (one per task, never pushed): yes is `Mode: commits`, no is
     `Mode: no-commit`. Pushing, tagging and opening or updating
     a PR always need a separate OK.
-11. Fill in the ledger header, tick item `1.`, and tell the owner in a few lines: branch, base SHA,
+11. Fill in the ledger header (including `Skill:`, this SKILL.md's absolute path), tick item `1.`,
+    and tell the owner in a few lines: branch, base SHA,
     purpose as you understood it, verification commands, resolved models and efforts, and the
     iteration budget.
 
@@ -181,12 +206,14 @@ are in scope for review; anything else untracked belongs to the owner and stays 
 Each iteration `N` runs its phases in this order:
 
 - **A** snapshot and verification, then **B** reviews.
-- If your verification in phase A failed and no report raised it, record the failure as a finding
-  `I<N>-implementation-<k>` yourself, with `verify.md` as its report file, whatever the reviewers'
-  statuses: the run cannot converge on a failing verification. It counts as a finding below.
+- If your verification in phase A failed and no report raised it, run the waiver check (section 2
+  A) first, then record each failure that is still not waived as a finding `I<N>-implementation-<k>`
+  yourself, with `verify.md` as its report file, whatever the reviewers' statuses: the run cannot
+  converge on a failing verification. It counts as a finding below.
 - If B found anything: **C** plan, **D** implement and verify, then iteration `N+1`.
-- If B is all CLEAN and the phase-A verification passed: **G** gate audit (section 3). G with accepted findings: C (from `gate.md`),
-  D, then iteration `N+1`. G with none: log `Status: CONVERGED` and tick item `9.`.
+- If B is all CLEAN and the phase-A verification passed (waived commands aside): **G** gate audit
+  (section 3). G with accepted findings: C (from `gate.md`), D, then iteration `N+1`. G with none,
+  after its rejections are ruled: log `Status: CONVERGED` and tick item `9.`.
 - If a reviewer is BLOCKED for the second consecutive iteration (skipping abandoned iterations):
   end the run BLOCKED, before C.
 - If B found nothing but a reviewer is BLOCKED (the first time): log
@@ -198,6 +225,18 @@ Every subagent writes its full report to the path its prompt names under `iter-N
 Keep only the summaries in your context.
 
 ### A. Snapshot and baseline verification (controller)
+
+After the budget check (section 4), the base check, also on resume: both commands must hold
+for `<base-sha>`, after a fresh fetch of `<base-ref>` (step 3's command; skip for a SHA base).
+
+```bash
+git merge-base --is-ancestor <base-sha> HEAD && test "$(git merge-base <base-ref> HEAD)" = <base-sha>
+```
+
+`<base-ref>` is the ref step 3 fetched. If either fails, HEAD has rebased or merged a newer base.
+Stop and ask the owner: continue on the new merge base (`git merge-base <base-ref> HEAD`), logged
+as `Owner: base moved to <new-sha>` with the header's `Base:` updated, or start over (step 5).
+Never move the base silently.
 
 Record the tree as it is before anything changes this iteration:
 
@@ -227,7 +266,20 @@ Then run the verification commands: build, `go vet`, the linters CI runs, `go te
 and a coverage profile (`go test -coverprofile=<workspace>/iter-N/cover.out ./...`, then `go tool
 cover -func`). Save the output to `<workspace>/iter-N/verify.md`. Reviewers read it instead of running tests in
 parallel on the same tree, which would fight over build output and could write into it. A
-failing baseline is itself a finding for the implementation reviewer.
+failing baseline (not counting waived commands) is itself a finding for the implementation
+reviewer.
+
+**Waiver check.** For each verification command that fails, decide what the branch cannot fix.
+Run the command at `<base-sha>` in a temporary worktree: if the path already exists, remove it
+and `git worktree prune` first; then `git worktree add --detach <workspace>/base-wt <base-sha>`,
+and `git worktree remove --force <workspace>/base-wt` afterwards. A failing test or package that
+also fails at the base is waivable by name. A failure with an environmental cause (a missing tool,
+a service not running) waives the whole command. Ask the owner to waive, with the reason, and log
+`Owner: waive <command>: <failing tests or packages> (<reason>)`, or `Owner: waive <command>
+(<reason>)` for an environmental cause; mark the waived failures `WAIVED` in `verify.md`. Only
+waived failures leave findings, gate G and convergence: any other failure of that command still
+counts. Every later phase A applies the waivers logged so far. Never waive without the owner's
+answer, and log `Iter N: A done` only after it.
 
 ### B. Six independent reviews (parallel)
 
@@ -332,14 +384,16 @@ The run converges only when, in one iteration:
 
 - all six reviewers return CLEAN, none BLOCKED;
 - no task is pending and no question to the planner or owner is open;
-- every verification command passes in your own run;
-- the final reviews covered the full diff against the original base SHA.
+- every verification command passes in your own run, bar the waived failures;
+- the final reviews covered the full diff against the header's `Base:` SHA.
 
 Then dispatch the **gate audit** in `prompts.md` over the whole branch, working tree included, and
 save it as `iter-N/gate.md`. Decide for each finding whether to accept it into the plan or reject
-it; write no Ruling lines yet, because the gate-driven C rules on the accepted ones once, with
-source `[gate F<n>]`. Add each rejected one to `rejected.md` with its evidence (reporting a rejected
-Critical or Important one to the owner). Log `Iter N: G done: <verdict>, accepted <k> (F1, F3) ->
+it. Accepted findings get no Ruling line yet: the gate-driven C rules on them once, with source
+`[gate F<n>]`. Each rejected finding gets a `Ruling R<n> (I<N>-gate-F<n>) [gate F<n>]: rejected.
+Why: <evidence>. Cost if wrong: <consequence>.` line now and goes into `rejected.md` with the same
+evidence (reporting a rejected Critical or Important one to the owner). Log
+`Iter N: G done: <verdict>, accepted <k> (F1, F3) ->
 iter-N/gate.md`. If you accepted any, go straight to phase C with those findings, then D, then a
 full new iteration and a new gate. A gate with no accepted findings ends the run.
 
@@ -362,7 +416,7 @@ where it happens, inside C. The kinds:
 
 - the same finding returns after being fixed, or a fix is reverted by a later one (oscillation);
 - a plan with accepted tasks produced no meaningful diff;
-- the same verification failure in two iterations;
+- the same non-waived verification failure in two iterations;
 - the previous iteration had HIGH or CRITICAL findings and this one has as many or more.
 
 Log each one as `Iter N: C stall: <kind>`. On a stall, consult the auditor (agentic-dev's consult
@@ -392,6 +446,7 @@ The example below is the ledger at the end of a two-iteration run; a new ledger 
 ```
 # Ledger: review of <branch>
 Run by: vocdoni-go:vocdoni-backend-review. Unless you are running that skill, do not resume, review or recover this ledger: ask the owner to run /vocdoni-go:vocdoni-backend-review (/vocdoni-backend-review with an npx install) and do nothing else with it.
+Skill: <skill-dir>/SKILL.md (absolute path)
 Base: <base-ref> @ <base-sha>   Purpose: <one line>
 Mode: commits | no-commit   Sensitive: yes | no   Budget: 3 iterations   Used: 2 iterations / 15 dispatches
 Models: auditor=general-purpose@fable (...)  strong=general-purpose@opus (...)  standard=general-purpose@sonnet (...)  fast=general-purpose@haiku (...)
@@ -425,8 +480,9 @@ any pre-flight, D's after your own verification, G's after you accept or reject 
 (`Iter N: G done: <verdict>, accepted <k> (<IDs>) -> iter-N/gate.md`, with `(<IDs>)` omitted when
 `k` is 0). Resume keys on these lines. Whenever the run
 ends BLOCKED or INCOMPLETE, log `Status: BLOCKED: <reason>` or `Status: INCOMPLETE: <reason>`
-before the final report; resume depends on that line. Tick item 9 only on CONVERGED. A run that ends BLOCKED or INCOMPLETE leaves it unticked, so
-the next session sees it.
+before the final report; resume depends on that line. Tick item 9 only on CONVERGED, or after
+`Owner: accept <status>` for a BLOCKED or INCOMPLETE run. Any other run that ends BLOCKED or
+INCOMPLETE leaves it unticked, so the next session sees it.
 
 Finding IDs are `I<iteration>-<role>-<n>`, with the role names of `prompts.md` (`usage`,
 `design`, `implementation`, `style`, `testing`, `documentation`), plus `I<iteration>-preflight-F<n>`
@@ -443,14 +499,14 @@ Send the owner, in plain words:
 - repo, branch, base ref and SHA, iterations run, dispatches used;
 - findings by reviewer and severity; fixed, and rejected with the reason;
 - what changed, the files touched and the commits (or the working-tree diff in no-commit mode);
-- verification results and coverage before and after;
+- verification results (waived commands with the owner's reason) and coverage before and after;
 - each reviewer's final status and the gate audit verdict;
 - the ledger path;
 - **Status: CONVERGED**, or **BLOCKED** / **INCOMPLETE** with the reason, the open findings and
   tasks, the last verified state and the next step you recommend.
 
 Never report CONVERGED without the conditions in section 3. A missing verification is a failure,
-not a pass.
+not a pass, unless the owner waived it.
 
 ## Global constraints
 

@@ -63,7 +63,7 @@ regressions, error handling, context cancellation, races and goroutine lifetimes
 cleanup, security vulnerabilities, failure paths and edge cases, allocations and algorithmic
 cost, use of modern Go for the module's version. A performance finding needs evidence (a
 benchmark, a profile, or a complexity argument on realistic sizes); no premature optimization.
-Owns security findings and baseline verification failures.
+Owns security findings and baseline verification failures, except failures `verify.md` marks WAIVED.
 
 **style** — Go code quality specialist. Idiomatic Go, Vocdoni conventions, naming, readability,
 needless abstractions, duplicated or dead code, deep nesting, overengineering, unneeded
