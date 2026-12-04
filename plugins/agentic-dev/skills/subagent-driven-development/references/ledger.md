@@ -44,6 +44,7 @@ Class: architectural   Branch: feat/session-resume
 Repos: ~/src/server @ 1a2b3c4, ~/src/client @ 5d6e7f8
 Budget: 25 dispatches / 3 audits   Used: 9 / 3
 Models: auditor=general-purpose@fable (claude-fable-5-2[1m]; fallback astra-auditor)  strong=general-purpose@opus (claude-opus-5-5[1m]; fallback general-purpose@fable)  standard=glm-worker (claude-glm-5.3; fallback general-purpose@sonnet)  fast=general-purpose@haiku (claude-haiku-5-5[1m]; fallback qwen-worker)
+Effort: auditor=high  strong=high  standard=medium  fast=low
 
 ## Lifecycle
 - [x] 1. Explore and brainstorm; class stated to the owner; model roles resolved
@@ -77,8 +78,8 @@ Merged: server main @ 0d1e2f3, tag v1.4.0
 ```
 
 Keep each entry on one physical line. `task-brief.sh` greps the `Ruling` lines, and you will grep
-the rest during recovery. Add a `Plan:` header line once the plan exists, fill in `Models:` as
-[models.md](models.md) describes, and update `Used:` whenever you dispatch.
+the rest during recovery. Add a `Plan:` header line once the plan exists, fill in `Models:` and
+`Effort:` as [models.md](models.md) describes, and update `Used:` whenever you dispatch.
 
 ## Writing rulings
 
@@ -98,9 +99,11 @@ the rest during recovery. Add a `Plan:` header line once the plan exists, fill i
 
 1. Find the workspace: `ls .delivery/` in the repo, or search for `progress.md` files.
 2. Read `progress.md` in full. The header names the spec, the plan and the resolved models, and
-   the lifecycle shows the phase. Keep dispatching to the targets on the `Models:` line. If
-   it still shows `<target>` placeholders, resolve the roles again with [models.md](models.md)
-   before any dispatch.
+   the lifecycle shows the phase. Keep dispatching to the targets on the `Models:` line, at the
+   levels on the `Effort:` line. If either line still shows `<target>` or `<level>`
+   placeholders, resolve it again with [models.md](models.md) before any dispatch. If there is
+   no `Effort:` line (a ledger from before it existed), write one under `Models:` as
+   [models.md](models.md#the-effort-line) says.
 3. Check each repo's `git log --oneline <base>..HEAD` against the ledger:
    - a commit with no `complete` line means the task finished but was never reviewed, so
      review it now;

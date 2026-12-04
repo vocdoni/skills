@@ -50,7 +50,7 @@ type IElectionParameters = {
   voteType?: IVoteType;
   questions?: IQuestion[];         // can also be added via .addQuestion()
   maxCensusSize?: number;          // cap on eligible voters; must be > 0
-  temporarySecretIdentity?: boolean; // remove SIK after election ends; default false
+  temporarySecretIdentity?: boolean; // sets tempSIKs, which the chain ignores
   addSDKVersion?: boolean;         // embed SDK version in meta; default true
 };
 ```
@@ -64,7 +64,7 @@ type IElectionType = {
   interruptible?: boolean;     // default true — election can be paused/ended manually
   dynamicCensus?: boolean;     // default false — true allows changeElectionCensus() after creation
   secretUntilTheEnd?: boolean; // default false — true encrypts individual votes until the end block; live results hidden
-  anonymous?: boolean;         // default false — true enables ZK voting (see anonymous.md)
+  anonymous?: boolean;         // do not set: the chain rejects anonymous elections (removed-features.md)
   metadata?: {
     encrypted?: boolean;       // default false — encrypts questions/descriptions
     password?: string | null;  // required if encrypted = true
@@ -217,7 +217,7 @@ Voting is only possible while `ONGOING`. Reading results works on `ONGOING`, `EN
 - **The `meta.sdk` key is reserved.** Setting it throws. The SDK auto-embeds its own version under that key unless `addSDKVersion: false`.
 - **Multi-question elections use `Vote([…])`** with one entry per question. The order is the order in which you called `addQuestion`.
 - **Variant elections (approval/multichoice/budget/quadratic) only support one question.** Calling `addQuestion` a second time throws. See `election-types.md`.
-- **Election creation costs tokens.** Use `estimateElectionCost` to see roughly how many; the price depends on `maxCensusSize`, duration, `secretUntilTheEnd`, `anonymous`, and `maxVoteOverwrites`.
+- **Election creation costs tokens.** Use `estimateElectionCost` to see roughly how many; the price depends on `maxCensusSize`, duration, `secretUntilTheEnd`, and `maxVoteOverwrites`.
 - **Setting `maxCensusSize` is strongly recommended** even for small censuses — it makes cost calculation deterministic and unblocks `changeElectionMaxCensusSize` later.
 
 ## Cross-references
@@ -228,4 +228,4 @@ Voting is only possible while `ONGOING`. Reading results works on `ONGOING`, `EN
 - `election-types.md` — approval, multichoice, budget, quadratic, ranked.
 - `voting.md` — how voters submit, with the `Vote` class.
 - `results.md` — how `fetchElection(id)` returns results and metadata.
-- `anonymous.md`, `csp.md` — specialised election types.
+- `csp.md` — the CSP election type. `removed-features.md` — the dropped anonymous election type.

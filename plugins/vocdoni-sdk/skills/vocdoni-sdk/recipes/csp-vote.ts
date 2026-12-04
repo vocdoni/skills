@@ -9,7 +9,9 @@
  * your CSP requires.
  *
  * Requires a running CSP server reachable at CSP_URL with public key CSP_PUBKEY.
- * For a real reference implementation see https://github.com/vocdoni/blind-csp.
+ * vocdoni/blind-csp (https://github.com/vocdoni/blind-csp) is the reference CSP.
+ * Use v0.2.0 or later: older releases sign with the legacy salt and fail on the
+ * OFF_CHAIN_CA_V2 elections SDK 0.10.0 creates. It signs weight 1 only.
  */
 
 import { Wallet } from '@ethersproject/wallet';
@@ -36,8 +38,8 @@ async function waitForElectionReady(c: VocdoniSDKClient, id: string) {
 async function main() {
   // 1. Creator side: build an election with a CspCensus
   const creator = Wallet.createRandom();
-  const adminClient = new VocdoniSDKClient({ env: EnvOptions.STG, wallet: creator });
-  await adminClient.createAccount();
+  const adminClient = new VocdoniSDKClient({ env: EnvOptions.DEV, wallet: creator });
+  await adminClient.createAccount({ sik: false });
 
   const census = new CspCensus(CSP_PUBKEY, CSP_URL);
 
@@ -59,7 +61,7 @@ async function main() {
   // 2. Voter side: run the CSP auth protocol, then submit a CspVote.
   const voter = Wallet.createRandom();
   const voterClient = new VocdoniSDKClient({
-    env: EnvOptions.STG,
+    env: EnvOptions.DEV,
     wallet: voter,
     electionId,
   });
@@ -72,11 +74,14 @@ async function main() {
   const sum = step0.response.reduce((acc, v) => +acc + +v, 0).toString();
   const step1 = (await voterClient.cspStep(1, [sum], step0.authToken)) as ICspFinalStepResponse;
 
-  // Get the blind signature on the voter's address for this election.
-  const signature = await voterClient.cspSign(voter.address, step1.token);
+  // Blind signature on the voter's address: { signature, weight }. For a weighted
+  // vote pass the weight the CSP authorized, e.g. cspSign(voter.address, step1.token, 5n);
+  // cspVote reuses it.
+  const cspSignature = await voterClient.cspSign(voter.address, step1.token);
 
   // Build and submit the CSP vote.
-  const cspVote = voterClient.cspVote(new Vote([0]), signature);
+  // Optional public memo (max 256 bytes, stored in the clear): new Vote([0], 'memo')
+  const cspVote = voterClient.cspVote(new Vote([0]), cspSignature);
   const voteId = await voterClient.submitVote(cspVote);
 
   console.log(`Voted (id: ${voteId}). Verify: ${voterClient.explorerUrl}/verify/#/${voteId}`);

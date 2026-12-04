@@ -1,0 +1,21 @@
+{
+  "name": "vocdoni-sequencer",
+  "version": "0.1.0",
+  "description": "Reference skill for vocdoni-sequencer (voconed), the minimal single-node Vochain that replaced vocdoni-node behind the Vocdoni SaaS API: what changed for consumers of the /v2 API (removed routes, no anonymous voting or Census3, ballots validated at submission), running it locally with Postgres, and how it differs from the Davinci sequencer.",
+  "author": {
+    "name": "Vocdoni",
+    "url": "https://vocdoni.io"
+  },
+  "homepage": "https://github.com/vocdoni/skills",
+  "repository": "https://github.com/vocdoni/skills",
+  "license": "AGPL-3.0-or-later",
+  "keywords": [
+    "claude-code",
+    "skills",
+    "vocdoni",
+    "vochain",
+    "voconed",
+    "sequencer",
+    "blockchain"
+  ]
+}

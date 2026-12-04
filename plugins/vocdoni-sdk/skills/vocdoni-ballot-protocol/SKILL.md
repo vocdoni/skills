@@ -1,13 +1,18 @@
 ---
 name: vocdoni-ballot-protocol
-description: Use this skill whenever the user is reasoning about the *encoding* of Vocdoni ballots and results — the protocol layer underneath the SDK. Triggers on questions like "what shape is the vote array", "how are results aggregated", "what does my Vote([2,1,2]) actually mean", "how do I read the result matrix", "what's the difference between maxCount and maxValue", "why does my quadratic vote cost N²", "what is costExponent really", "discrete vs index-weighted aggregation", or any debugging session where the agent has to walk the user through how a numeric ballot maps to a tally. Also use when explaining how an unfamiliar election variant (approval, ranked, quadratic, multi-question) works at the bit-level. Pairs with the vocdoni-sdk skill — vocdoni-sdk teaches the API, this skill teaches the data model the API serialises into.
+description: Use this skill whenever the user is reasoning about the *encoding* of Vocdoni ballots and results, the on-chain ballot protocol that vocdoni-sequencer (voconed) enforces under both the legacy @vocdoni/sdk vote types and the integrator SDK's raw `ballotProtocol`. Triggers on questions like "what shape is the vote array", "how are results aggregated", "what does my Vote([2,1,2]) actually mean", "how do I read the result matrix", "what's the difference between maxCount and maxValue", "why does my quadratic vote cost N²", "what is costExponent really", "discrete vs index-weighted aggregation", on `ballotProtocol`, `minValue` or `minTotalCost`, on a vote rejected with `invalid vote: ...`, or any debugging session where a numeric ballot has to be mapped to a tally. Also use when explaining how an election variant (approval, ranked, quadratic, multi-question) works at the bit-level. This skill teaches the data model; vocdoni-integrator-sdk and the legacy vocdoni-sdk teach the client APIs.
 ---
 
 # Vocdoni Ballot Protocol
 
-A small, deliberate specification for how Vocdoni encodes ballots and accumulates results. Everything the SDK does ends up serialised into this shape — knowing it makes the SDK's `IVoteType` fields make sense and lets you debug "why does my vote array produce those results" without guessing.
+A small, deliberate specification for how Vocdoni encodes ballots and accumulates results. It is the on-chain data model that the chain, [[vocdoni-sequencer]] (`voconed`, the single-node Vochain serving DEV/STG/PROD), stores per election and enforces on every ballot. The archived `vocdoni-node` (`go.vocdoni.io/dvote`) is legacy; read the sequencer code, not the node's.
 
-This is the **data model** under the API. Read [[vocdoni-sdk]] for the SDK call surface that produces and consumes these ballots.
+Clients reach it two ways:
+
+- [[vocdoni-integrator-sdk]]: each question carries a raw `ballotProtocol` (`maxCount`, `maxValue`, `maxTotalCost`, `costExponent`, `uniqueValues`, `costFromWeight`, ...) that goes through saas-backend to the chain.
+- [[vocdoni-sdk]] (`@vocdoni/sdk`, **legacy**): the `IVoteType` fields and the election variant classes serialise into the same parameters.
+
+Knowing the model lets you debug "why does my vote array produce those results" without guessing, whichever client built the election.
 
 ## Core idea
 
@@ -28,17 +33,20 @@ So results are *not* a per-option vote count — they're a histogram over (field
 
 ## Protocol parameters
 
-These are stored on-chain per election and constrain what ballots are valid.
+These are stored on-chain per election and constrain what ballots are valid. The numeric ones live in the process `voteOptions` (proto `ProcessVoteOptions`, all `uint32`, shown as `tallyMode` by `GET /elections/{id}`); `uniqueValues` and `costFromWeight` live in the `envelopeType`.
 
-| Parameter         | Type    | Meaning                                                                                                                             |
-| ----------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `maxCount`        | `uint8`  | Number of fields per ballot. Range: `1 ≤ maxCount ≤ 100`.                                                                          |
-| `maxValue`        | `uint8`  | Maximum value any field may take. `0` is a special marker meaning "values are amounts to aggregate" (budget/quadratic).             |
-| `minValue`        | `uint8`  | Minimum value any field may take.                                                                                                   |
+| Parameter         | Type     | Meaning                                                                                                                             |
+| ----------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `maxCount`        | `uint32` | Number of fields per ballot. Range: `1 ≤ maxCount ≤ 64`, and `maxCount × (maxValue + 1)` must stay within 2^20 result cells.         |
+| `maxValue`        | `uint32` | Maximum value any field may take. `0` is a special marker meaning "values are amounts to aggregate" (budget/quadratic).             |
+| `minValue`        | `uint32` | Minimum value any field may take. `0` means no minimum; an empty ballot passes. **New with vocdoni-sequencer.**                     |
 | `uniqueValues`    | `bool`   | If `true`, no value may appear twice in a single ballot (used by ranked voting).                                                    |
-| `maxTotalCost`    | `uint16` | Upper bound on `Σ(value[i] ^ costExponent)`. `0` means "no limit / not applicable".                                                 |
-| `minTotalCost`    | `uint16` | Lower bound on the same sum. `0` means "no limit".                                                                                  |
-| `costExponent`    | `uint16` | Exponent applied per-value when computing the total cost. **Stored scaled by 10 000** on chain (see "costExponent scaling" below).  |
+| `maxTotalCost`    | `uint32` | Upper bound on `Σ(value[i] ^ costExponent)`. `0` means "no limit / not applicable".                                                 |
+| `minTotalCost`    | `uint32` | Lower bound on the same sum. `0` means no minimum. **New with vocdoni-sequencer.**                                                  |
+| `costExponent`    | `uint32` | Plain integer exponent applied per value when computing the total cost (`1` linear, `2` quadratic). Not scaled.                     |
+| `costFromWeight`  | `bool`   | If `true`, the voter's census weight replaces `maxTotalCost` as the upper cost bound (`minTotalCost` stays a constant lower bound).  |
+
+`minValue` and `minTotalCost` did not exist before vocdoni-sequencer (spec `docs/specs/2026-10-27-ballot-minimums-design.md`); elections that leave them at `0` are tallied exactly as before.
 
 ### Cost formula
 
@@ -46,7 +54,7 @@ These are stored on-chain per election and constrain what ballots are valid.
 totalCost = Σ (value[i] ^ costExponent)
 ```
 
-A ballot is valid only if `minTotalCost ≤ totalCost ≤ maxTotalCost` (each bound ignored when set to `0`).
+A ballot is valid only if `minTotalCost ≤ totalCost ≤ maxTotalCost` (each bound ignored when set to `0`; under `costFromWeight` the upper bound is the voter's weight). With `costExponent = 0` every field costs `1`, including a `0` value (`0^0 = 1`), so the total cost is just the number of fields: set `costExponent = 1` when the cost should count the values.
 
 For quadratic voting (`costExponent = 2`):
 
@@ -56,39 +64,52 @@ Vote([1, 1, 2, 2])  cost = 1² + 1² + 2² + 2² = 10
 Vote([0, 3, 1, 1])  cost = 0² + 3² + 1² + 1² = 11
 ```
 
-### `costExponent` scaling
+### `costExponent` is not scaled
 
-On chain, `costExponent` is stored as `exp × 10 000` so that fractional exponents are representable:
+`costExponent` is a plain integer exponent. The chain raises each value to it directly (`new(big.Int).Exp(v, costExponent)` in `vochain/results/results.go`); there is no `× 10 000` scaling and no fractional exponent. `@vocdoni/sdk` sends `1` (its default, and what `BudgetElection` sets) or `2` (`QuadraticElection`'s default `quadraticCost`).
 
-| Stored value  | Effective exponent |
-| ------------- | ------------------ |
-| `0`           | `0.0000`           |
-| `10 000`      | `1.0000`           |
-| `20 000`      | `2.0000`           |
-| `65 535`      | `6.5535` (max)     |
+Old SDKs sent an inert default of `10000`. It is harmless while no cost rule applies, which is why the chain does not cap the exponent in general. It caps it only where it matters:
 
-The SDK's `IVoteType.costExponent` accepts either form depending on context; recipes and the `QuadraticElection` variant use the human-readable form (`2` for quadratic). When in doubt, read what the variant class sets, not the raw protocol value.
+- with `minTotalCost > 0`, a new election with `costExponent > 8` is rejected (`costExponent %d greater than 8`);
+- the max-cost check rejects a ballot with any value ≥ 2 through a cheap lower bound before computing a huge power (with `costExponent 10000` and `maxTotalCost 1`, `[1,0,0]` passes and `[2,0,0]` fails).
 
-## SDK ↔ protocol mapping
+## Where the rules are enforced
 
-These are the corresponding `IVoteType` fields in `@vocdoni/sdk` (see [[vocdoni-sdk]]'s `elections.md`):
+All rules live in one function, `results.CheckVote` (`vochain/results/results.go`), applied in this order: no negative value, `maxCount`, `uniqueValues`, `maxValue`, `minValue`, max cost, `minTotalCost`.
+
+| When                        | What is checked                                                                                                                                                       | On failure                                                               |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| Election creation           | `maxCount ≥ 1`, result-matrix size, `minValue ≤ maxValue` (when `maxValue > 0`), `minTotalCost ≤ maxTotalCost` (when `maxTotalCost > 0`), `costExponent ≤ 8` when `minTotalCost > 0` | `NewProcessTx` rejects the election (`vochain/transaction/election_tx.go`) |
+| Vote submission, plaintext  | Every ballot rule, through `CheckPlaintextBallot` (`vochain/transaction/vote_rules.go`)                                                                                | The vote tx is rejected with `invalid vote: <rule>` (or `cannot decode vote package: ...`) |
+| Vote submission, encrypted  | Nothing about the ballot: it cannot be read without the keys                                                                                                          | -                                                                        |
+| Tally (and live indexer results) | Every ballot rule, through `AddVote`                                                                                                                             | The ballot is silently skipped; it never reaches the results              |
+
+So an encrypted (`secretUntilTheEnd`) ballot that breaks a rule is accepted and then dropped at the tally. Validate encrypted ballots client-side before sending them.
+
+## Client ↔ protocol mapping
+
+The integrator SDK's `ballotProtocol` (see [[vocdoni-integrator-sdk]]) uses the protocol names directly: `maxCount`, `maxValue`, `maxTotalCost`, `costExponent`, `uniqueValues`, `costFromWeight`, `maxVoteOverwrites`. Its type does not carry `minValue` or `minTotalCost` yet.
+
+These are the corresponding `IVoteType` fields in the legacy `@vocdoni/sdk` (see [[vocdoni-sdk]]'s `elections.md`):
 
 | Protocol            | SDK `IVoteType` field   | Notes                                                                                       |
 | ------------------- | ----------------------- | ------------------------------------------------------------------------------------------- |
 | `maxCount`          | `maxCount`              | SDK auto-fills as `questions.length` (multi-question) or `choices.length` (single-question). |
 | `maxValue`          | `maxValue`              | SDK auto-fills as `max(choices.length - 1)` across questions. Set to `0` for budget/quadratic. |
-| `minValue`          | (no direct field)       | The SDK enforces non-negativity; explicit minima come via election variants.                 |
+| `minValue`          | (none)                  | `@vocdoni/sdk` 0.10.0 cannot set it; no variant sends it.                                    |
 | `uniqueValues`      | `uniqueChoices`         | Renamed for human clarity. Required by ranked elections.                                     |
 | `maxTotalCost`      | `maxTotalCost`          | Election variants set this from `maxBudget` (budget/quadratic).                              |
-| `minTotalCost`      | (set by variants)       | `BudgetElection`'s `forceFullBudget` enforces equality via `min = max`.                      |
-| `costExponent`      | `costExponent`          | `1` (linear) or `2` (quadratic) in the SDK's human form.                                     |
-| `costFromWeight`    | `costFromWeight`        | SDK-only convenience; toggles whether `maxTotalCost` is `0` (use census weight as budget).   |
+| `minTotalCost`      | (none)                  | `@vocdoni/sdk` 0.10.0 cannot set it. `BudgetElection`'s `forceFullBudget` is election metadata plus a client-side check in `checkVote`; no minimum reaches the chain. |
+| `costExponent`      | `costExponent`          | Sent as is: `1` by default and for budget, `2` for quadratic.                                |
+| `costFromWeight`    | `costFromWeight`        | On-chain `envelopeType` flag; the budget/quadratic variants set it with `maxTotalCost = 0` (census weight as budget). |
 
 The SDK's variant classes (`ApprovalElection`, `MultiChoiceElection`, `BudgetElection`, `QuadraticElection`) exist precisely to set the right protocol parameters for common shapes — they're presets, not new on-chain features.
 
+The Go `apiclient` in vocdoni-sequencer can already set `minValue` and `minTotalCost` (`api.VoteType`); the JS clients cannot yet.
+
 ## Results matrix — how to read it
 
-`results[fieldIndex][value]` = number of voters who chose `value` for that field.
+`results[fieldIndex][value]` = number of voters who chose `value` for that field (each counted with its census weight in a weighted census).
 
 ### Worked example: rate 3 candidates 0..2
 
@@ -179,15 +200,15 @@ Three candidates, scores 0..2 — but each score used at most once (ranking).
 | ---------- | ---------- | ---------- | -------------- | -------------- | -------------- | -------------- |
 | `3`        | `0`        | `2`        | —              | —              | —              | `true`         |
 
-Ballots: `[2,1,2]`, `[0,1,2]`, `[0,0,0]` → see worked example above.
+Ballots: permutations such as `[2,0,1]` or `[0,1,2]`. The worked example above uses `uniqueValues = false`; with `true`, `[2,1,2]` and `[0,0,0]` break the rule (rejected at submission when plaintext, skipped at the tally when encrypted).
 
 ### Single choice (out of three)
 
-Pick exactly one of three options.
+Pick exactly one of three options. The `minTotalCost = 1` half (no blank ballot) is enforced only by vocdoni-sequencer.
 
 | `maxCount` | `minValue` | `maxValue` | `minTotalCost` | `maxTotalCost` | `costExponent` | `uniqueValues` |
 | ---------- | ---------- | ---------- | -------------- | -------------- | -------------- | -------------- |
-| `3`        | `0`        | `1`        | `1`            | `1`            | —              | `false`        |
+| `3`        | `0`        | `1`        | `1`            | `1`            | `1`            | `false`        |
 
 Ballot shape: `[v0, v1, v2]` where each `v_i ∈ {0, 1}` and `Σ v_i = 1`. (i.e. exactly one of the positions is `1`.)
 
@@ -201,9 +222,9 @@ Per-option (index-weighted): `[0·3 + 1·0 + 2·0, 0·1 + 1·2 + 2·0, 0·2 + 1�
 
 | `maxCount` | `minValue` | `maxValue` | `minTotalCost` | `maxTotalCost` | `costExponent` | `uniqueValues` |
 | ---------- | ---------- | ---------- | -------------- | -------------- | -------------- | -------------- |
-| `5`        | `0`        | `1`        | `3`            | `3`            | —              | `false`        |
+| `5`        | `0`        | `1`        | `3`            | `3`            | `1`            | `false`        |
 
-The `minTotalCost = maxTotalCost = 3` forces exactly 3 approvals. Set both to `0` for unlimited.
+The `minTotalCost = maxTotalCost = 3` with `costExponent = 1` forces exactly 3 approvals (with `costExponent = 0` every ballot would cost 5). Set both to `0` for unlimited. `minTotalCost` needs vocdoni-sequencer and a client that can send it; without it only the upper bound holds.
 
 Ballots: `[1,1,1,0,0]`, `[0,1,1,1,0]`, `[1,1,1,0,0]` → results: `[ [1,2], [0,3], [0,3], [2,1], [3,0] ]`. Approval count per option: `[2, 3, 3, 1, 0]`.
 
@@ -248,16 +269,18 @@ Ballots: `[4,3,2]`, `[4,2,3]`, `[0,1,4]` → results `[ [1,0,0,0,2], [0,1,1,1,0]
 
 This is the case to use `discrete-counting`: read each field as "votes per candidate for this position", *not* as "weighted points".
 
-## Why this matters for the SDK user
+## Why this matters for the client developer
 
-1. **Vote-shape errors stop being mysterious.** `Vote([…])` is exactly the on-chain ballot. When the SDK throws `Invalid vote`, the message is about violating one of `maxCount` / `maxValue` / `uniqueValues` / `maxTotalCost`. Look at the protocol params; the SDK is just a thin checker around them.
+1. **Vote-shape errors stop being mysterious.** `Vote([…])` is exactly the on-chain ballot. When a plaintext vote is rejected with `invalid vote: ...` (for example `max value overflow 3`, `min total cost underflow: 1`, `values are not unique`), the suffix names the broken rule. Look at the protocol params; client-side checks in the SDKs are only partial copies of `CheckVote`.
 2. **Results are a histogram, not a tally.** If you `console.log(election.results)` and see a matrix instead of a per-option count, it's not a bug. Pick the right interpretation (`index-weighted` or `discrete-counting`) for the election type — see "Result interpretation modes".
-3. **Variants are presets, not new primitives.** `ApprovalElection`, `MultiChoiceElection`, `BudgetElection`, `QuadraticElection` set protocol parameters for you. Knowing the underlying parameters helps you (a) understand why the variant is constrained the way it is, and (b) build a custom shape via the base `Election.from(...)` when no variant fits.
+3. **Variants are presets, not new primitives.** In the legacy SDK, `ApprovalElection`, `MultiChoiceElection`, `BudgetElection`, `QuadraticElection` set protocol parameters for you. Knowing the underlying parameters helps you (a) understand why the variant is constrained the way it is, and (b) build a custom shape via the base `Election.from(...)` when no variant fits.
 4. **`maxValue = 0` is a flag, not zero.** It means "field values are aggregable amounts whose cap comes from `maxTotalCost` and `costExponent`" — used by budget and quadratic. Don't read it as "each value can be at most 0".
 
 ## Cross-references
 
-- [[vocdoni-sdk]] — the SDK that produces and consumes ballots of this shape.
+- [[vocdoni-sequencer]] — the chain that stores these parameters and enforces them (`vochain/results/results.go`, `vochain/transaction/vote_rules.go`, `vochain/transaction/election_tx.go`).
+- [[vocdoni-integrator-sdk]] — the current client; questions carry the raw `ballotProtocol`, and `@vocdoni/ballot` encodes and decodes it.
+- [[vocdoni-sdk]] — the legacy `@vocdoni/sdk`, which produces and consumes ballots of this shape.
   - `references/elections.md` — `IVoteType` fields that map to these protocol parameters.
   - `references/election-types.md` — which preset (Approval/MultiChoice/Budget/Quadratic) sets which parameters.
   - `references/voting.md` — `Vote([…])` shape per election kind.

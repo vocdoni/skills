@@ -40,7 +40,7 @@
       "name": "agentic-dev",
       "source": "./plugins/agentic-dev",
       "description": "Run non-trivial engineering work as a controlled delivery: sized work, audited spec and plan, subagents implementing task by task, every diff reviewed, a strict gate audit before merge, and releases only on the owner's OK. A SessionStart hook makes the model load it without being asked.",
-      "version": "0.5.0",
+      "version": "0.6.0",
       "category": "engineering",
       "tags": ["subagents", "orchestration", "planning", "code-review", "audit", "workflow"],
       "license": "AGPL-3.0-or-later",
@@ -69,22 +69,34 @@
     {
       "name": "vocdoni-sdk",
       "source": "./plugins/vocdoni-sdk",
-      "description": "Exhaustive reference for the Vocdoni SDK (@vocdoni/sdk): client setup, accounts, every census type, all election variants (approval/ranked/multichoice/budget/quadratic), anonymous (ZK) voting, CSP, and Census3, with copy-pasteable runnable recipes.",
-      "version": "0.1.0",
+      "description": "Legacy reference for the Vocdoni SDK (@vocdoni/sdk), the client of the Vochain /v2 API, kept to maintain existing code: client setup, accounts, census types, election variants and CSP voting, plus the ballot protocol the chain enforces. New integrations use vocdoni-integrator-sdk.",
+      "version": "0.3.0",
       "category": "sdk",
-      "tags": ["vocdoni", "voting", "elections", "sdk", "census3", "zk", "blockchain"],
+      "tags": ["vocdoni", "voting", "elections", "sdk", "legacy", "vochain", "ballot-protocol"],
+      "license": "AGPL-3.0-or-later",
+      "homepage": "https://github.com/vocdoni/skills"
+    },
+    {
+      "name": "vocdoni-sequencer",
+      "source": "./plugins/vocdoni-sequencer",
+      "description": "The Vochain as it runs today: vocdoni-sequencer (voconed), the single-node chain behind the Vocdoni SaaS API that replaced vocdoni-node. What changed for /v2 API consumers, how to run it locally, and how it differs from Davinci.",
+      "version": "0.1.0",
+      "category": "engineering",
+      "tags": ["vocdoni", "vochain", "voconed", "sequencer", "blockchain", "voting"],
       "license": "AGPL-3.0-or-later",
       "homepage": "https://github.com/vocdoni/skills"
     },
     {
       "name": "davinci-sdk",
-      "source": "./plugins/davinci-sdk",
-      "description": "Reference for the Vocdoni Davinci SDK (@vocdoni/davinci-sdk): the high-level DavinciSDK facade for the zk-based voting protocol — create-process, encrypted (ElGamal + zk-SNARK) voting, every census type (Merkle/dynamic/CSP/on-chain), ballot-mode configuration, lifecycle, and results, with runnable recipes and protocol grounding.",
-      "version": "0.1.0",
+      "source": {
+        "source": "github",
+        "repo": "vocdoni/davinci-sdk"
+      },
+      "description": "Reference skill for the Vocdoni DAVINCI SDK (@vocdoni/davinci-sdk 6.x) on OP Mainnet: the DavinciSDK facade, createProcess, key modes and the grace window, censuses and the uploader, submitVote and vote statuses, receipts and results, with type-checked recipes.",
       "category": "sdk",
-      "tags": ["vocdoni", "davinci", "voting", "elections", "sdk", "zk", "homomorphic-encryption", "blockchain"],
-      "license": "AGPL-3.0-or-later",
-      "homepage": "https://github.com/vocdoni/skills"
+      "tags": ["vocdoni", "davinci", "voting", "elections", "sdk", "zk", "op-mainnet", "blockchain"],
+      "license": "AGPL-3.0-only",
+      "homepage": "https://github.com/vocdoni/davinci-sdk"
     },
     {
       "name": "vocdoni-integrator-sdk",
@@ -92,10 +104,10 @@
         "source": "github",
         "repo": "vocdoni/vocdoni-integrator-sdk"
       },
-      "description": "Reference skill for the Vocdoni Integrator SDK (@vocdoni/api-client, @vocdoni/api-voting, @vocdoni/react-providers, @vocdoni/react-components): CSP auth flow, vote relay, ballot building, and React integration, with runnable recipes.",
+      "description": "Reference skill for the Vocdoni Integrator SDK (@vocdoni/api-client, @vocdoni/api-voting, @vocdoni/react-providers, @vocdoni/react-components, @vocdoni/ballot): CSP auth flow, vote relay, ballot building, and React integration, with runnable recipes.",
       "category": "sdk",
       "tags": ["vocdoni", "integrator-sdk", "voting", "elections", "csp", "react", "saas"],
-      "license": "AGPL-3.0-or-later",
+      "license": "LGPL-3.0-or-later",
       "homepage": "https://github.com/vocdoni/vocdoni-integrator-sdk"
     },
     {

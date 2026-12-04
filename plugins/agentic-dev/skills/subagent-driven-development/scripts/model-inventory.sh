@@ -7,7 +7,8 @@
 #                   (5 s limit), else ~/.claude/cache/gateway-models.json, else none.
 #   Aliases         fable, opus, sonnet, haiku and the ANTHROPIC_DEFAULT_<X>_MODEL each resolves to,
 #                   flagged when a newer version of the family is on the gateway list.
-#   Agents          name<TAB>model<TAB>tools<TAB>description (first 100 chars) for every agent file.
+#   Agents          name<TAB>model<TAB>tools<TAB>description (first 100 chars)<TAB>effort for every
+#                   agent file.
 #
 # --offline skips the network. Never prints the token. Writes nothing, never blocks, always exits 0.
 # Plain bash 3.2 with sed, grep, awk and curl, so it runs on stock macOS.
@@ -96,7 +97,7 @@ for alias in fable opus sonnet haiku; do
   fi
 done
 
-# name<TAB>model<TAB>tools<TAB>description for one agent file; $2 prefixes plugin agents.
+# name<TAB>model<TAB>tools<TAB>description<TAB>effort for one agent file; $2 prefixes plugin agents.
 agent_line() {
   awk -v prefix="$2" -v base="$(basename "$1" .md)" '
     { sub(/\r$/, "") }
@@ -112,13 +113,14 @@ agent_line() {
       if (key == "name") name = val
       else if (key == "model") model = val
       else if (key == "tools") tools = val
+      else if (key == "effort") effort = val
       else if (key == "description") { if (val ~ /^[|>][-+]?$/) block = 1; else desc = val }
     }
     END {
       if (!fm) exit
       gsub(/\t/, " ", desc)
-      printf "%s%s\t%s\t%s\t%s\n", prefix, (name == "" ? base : name), (model == "" ? "(inherit)" : model),
-        (tools == "" ? "(all)" : tools), substr(desc, 1, 100)
+      printf "%s%s\t%s\t%s\t%s\t%s\n", prefix, (name == "" ? base : name), (model == "" ? "(inherit)" : model),
+        (tools == "" ? "(all)" : tools), substr(desc, 1, 100), (effort == "" ? "(none)" : effort)
     }' "$1" 2>/dev/null
 }
 

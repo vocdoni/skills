@@ -29,8 +29,8 @@ async function waitForElectionReady(c: VocdoniSDKClient, id: string) {
 
 async function main() {
   const creator = Wallet.createRandom();
-  const client = new VocdoniSDKClient({ env: EnvOptions.STG, wallet: creator });
-  await client.createAccount();
+  const client = new VocdoniSDKClient({ env: EnvOptions.DEV, wallet: creator });
+  await client.createAccount({ sik: false });
 
   const voters: Wallet[] = Array.from({ length: VOTERS_NUM }, () => Wallet.createRandom());
   const census = new PlainCensus();
@@ -58,7 +58,7 @@ async function main() {
   // All voters submit the same approval ballot for clarity
   await Promise.all(
     voters.map(async (voter) => {
-      const c = new VocdoniSDKClient({ env: EnvOptions.STG, wallet: voter, electionId });
+      const c = new VocdoniSDKClient({ env: EnvOptions.DEV, wallet: voter, electionId });
       await c.submitVote(new Vote(APPROVAL_BALLOT));
     }),
   );

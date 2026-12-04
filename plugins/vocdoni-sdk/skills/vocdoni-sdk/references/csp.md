@@ -15,6 +15,8 @@ Use cases: KYC-gated elections, allowlist memberships managed in a CRM, anti-Syb
 
 The SDK ships against [`vocdoni/blind-csp`](https://github.com/vocdoni/blind-csp); the wire shape is theirs.
 
+> **SDK 0.10.0 needs a CSP that uses the V2 salt.** Since 0.10.0, CSP elections are published as census origin `OFF_CHAIN_CA_V2`. The sequencer derives the salt as `keccak256(processID || weight as 32-byte big-endian)[:20]` and requires weight < 2^160. `vocdoni/blind-csp` v0.2.0 and later derive that salt for these elections; older releases use the legacy salt (`processID[:20]`), so their signatures fail. Upgrade `blind-csp` to v0.2.0 or later. v0.2.0 signs weight 1 for every voter, so it cannot serve weighted votes (see below).
+
 ## Creating a CSP-gated election
 
 ```ts
@@ -44,10 +46,10 @@ There's no `.add()` on a `CspCensus` — the participant set is the CSP's busine
 ## The voting flow
 
 ```ts
-import { CspVote, EnvOptions, VocdoniSDKClient, Vote } from '@vocdoni/sdk';
+import { EnvOptions, VocdoniSDKClient, Vote } from '@vocdoni/sdk';
 
 const client = new VocdoniSDKClient({
-  env: EnvOptions.STG,
+  env: EnvOptions.DEV,
   wallet: voterWallet,
   electionId,
 });
@@ -60,11 +62,11 @@ const step1 = (await client.cspStep(
   step0.authToken,
 )) as ICspFinalStepResponse;
 
-// 2. Obtain a blind signature for this voter's address.
-const signature = await client.cspSign(voterWallet.address, step1.token);
+// 2. Obtain a blind signature for this voter's address: { signature, weight }.
+const sig = await client.cspSign(voterWallet.address, step1.token);
 
-// 3. Build a CspVote with the unblinded signature.
-const vote = client.cspVote(new Vote([0]), signature);
+// 3. Build a CspVote from the signature object.
+const vote = client.cspVote(new Vote([0]), sig);
 
 // 4. Submit it.
 const voteId = await client.submitVote(vote);
@@ -89,24 +91,35 @@ type ICspFinalStepResponse = {
 
 If the CSP only needs one round, you may have a single `cspStep(0, …)` returning a final response directly. Refer to the CSP's docs.
 
-### `cspSign(address, token)`
+### `cspSign(address, token, weight?)`
 
 ```ts
-client.cspSign(address: string, token: string): Promise<string>
+client.cspSign(address: string, token: string, weight?: bigint): Promise<CspSignature>
+
+type CspSignature = { signature: string; weight?: bigint };
 ```
 
-Returns an unblinded blind signature. Internally this is `getBlindedPayload(electionId, hexTokenR, address)` → CSP signs the blinded blob → `CensusBlind.unblind(...)` to recover the usable signature.
+Returns the unblinded signature and the weight you passed (as a bigint; `undefined` when omitted). That weight must be the one the CSP authorised for this voter. Before 0.10.0 it returned the bare string; code that used the result as a string must read `.signature` now. Internally this is `getBlindedPayload(electionId, hexTokenR, address)` → CSP signs the blinded blob → `CensusBlind.unblind(...)` to recover the usable signature.
 
-### `cspVote(vote, signature, proof_type?)`
-
-Convenience constructor for `CspVote`:
+### `cspVote(vote, signature, proof_type?, weight?)`
 
 ```ts
-const cspVote = client.cspVote(new Vote([0]), signature);
-// equivalent to: new CspVote([0], signature, CspProofType.ECDSA_BLIND);
+client.cspVote(vote: Vote, signature: string | CspSignatureInput, proof_type?: CspProofType, weight?: bigint): CspVote
+
+type CspSignatureInput = { signature: string; weight?: bigint | number | string };
 ```
 
-`proof_type` defaults to whatever the SDK negotiates; override only if your CSP requires a non-default type:
+Convenience constructor for `CspVote`. Pass the `cspSign` result directly:
+
+```ts
+const sig = await client.cspSign(voterWallet.address, step1.token); // { signature, weight }
+const cspVote = client.cspVote(new Vote([0]), sig);
+// equivalent to: new CspVote([0], sig.signature, CspProofType.ECDSA_BLIND_PIDSALTED, sig.weight);
+```
+
+`cspVote` copies `vote.memo`. `CspSignatureInput.weight` also accepts `number` and `string`, so an object rebuilt from JSON works.
+
+`proof_type` defaults to `ECDSA_BLIND_PIDSALTED`; override only if your CSP requires a non-default type:
 
 ```ts
 import { CspProofType } from '@vocdoni/sdk';
@@ -114,9 +127,21 @@ import { CspProofType } from '@vocdoni/sdk';
 // Available types
 CspProofType.ECDSA
 CspProofType.ECDSA_PIDSALTED
-CspProofType.ECDSA_BLIND          // most common
-CspProofType.ECDSA_BLIND_PIDSALTED
+CspProofType.ECDSA_BLIND
+CspProofType.ECDSA_BLIND_PIDSALTED // default
 ```
+
+### Weighted CSP votes (0.10.0)
+
+```ts
+const sig = await client.cspSign(voterWallet.address, step1.token, 5n); // the CSP authorised weight 5
+const vote = client.cspVote(new Vote([0]), sig);                       // weight reused from sig
+```
+
+- `weight` is a bigint in [1, 2^160). An explicit `0n` throws. Use the weight the CSP authorised for this voter.
+- Omit `weight` from `cspVote` to reuse the one `cspSign` signed. Passing a different one throws `Vote weight (X) does not match the weight signed by the CSP (Y)`.
+- A wrong weight fails signature verification on the chain, because the V2 salt includes the weight.
+- **A weighted CSP vote needs a CSP that signs per-voter weights.** `vocdoni/blind-csp` v0.2.0 signs every vote with weight 1, so it cannot authorise a weight. The Vocdoni SaaS CSP signs per-voter weights with the V2 salt, but it is reached through [[vocdoni-integrator-sdk]], not through `@vocdoni/sdk`: `CspCensus` calls the blind-csp routes (`/auth/elections/...`), and a `CspCensus` pointed at saas-backend gets 404, because saas-backend exposes a different API (routes under `/processes/{processId}/`: `auth/{step}`, `sign`, `blind-point`, `blind-sign`). With `@vocdoni/sdk`, weighted CSP votes need a CSP you run that implements the blind-csp API and signs weights with the V2 salt.
 
 ### `cspUrl()` and `cspInfo()`
 
@@ -135,7 +160,7 @@ class CspVote extends Vote {
     votes: Array<number | bigint>,
     signature: string,          // required
     proof_type?: CspProofType,
-    weight?: bigint,            // optional; CSP-supplied weight if any
+    weight?: bigint,            // optional; must match the weight the CSP signed
   );
   signature: string;
   proof_type?: CspProofType;
@@ -165,4 +190,4 @@ class CspVote extends Vote {
 - `census.md` — `CspCensus` construction.
 - `voting.md` — `submitVote` accepts `CspVote` transparently.
 - `recipes/csp-vote.ts` — runnable example.
-- [`vocdoni/blind-csp`](https://github.com/vocdoni/blind-csp) — the reference CSP implementation.
+- [`vocdoni/blind-csp`](https://github.com/vocdoni/blind-csp) — the reference CSP implementation. Releases before v0.2.0 sign with the legacy salt, so their signatures fail on 0.10.0 elections (see the note at the top).
