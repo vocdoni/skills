@@ -8,17 +8,17 @@ Companion to the [[vocdoni-sdk]] skill. Use this when debugging a thrown error o
 | ------------------------------------------------ | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
 | `No wallet set`                                  | You called a method that signs, but `client.wallet` is null.                       | Set `client.wallet = …` or pass `{ wallet }` in the options object.                  |
 | `No election set`                                | Voting/inspection method without `electionId`.                                     | Call `client.setElectionId(id)` or pass `{ electionId }`.                            |
-| `No URL set`                                     | API base URL is missing — `env` and `api_url` both unset (rare).                   | Pass `env: EnvOptions.STG` (or whichever) to the constructor.                        |
+| `No URL set`                                     | API base URL is missing — `env` and `api_url` both unset (rare).                   | Pass `env: EnvOptions.DEV` (or whichever) to the constructor.                        |
 | `Account is archived`                            | `fetchAccount(address)` on an archived account.                                    | Use `fetchAccountInfo` instead (returns archived accounts too).                       |
-| `Invalid faucet package`                         | Passed a malformed string to `createAccount({ faucetPackage })`.                   | Re-fetch the base64; verify with `parseFaucetPackage`.                                |
 
 ## Account errors
 
 | Symptom                                                                     | Likely cause                                                            | Fix                                                                                |
 | --------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `createAccount` succeeds, `balance === 0`                                   | On PROD; faucet is disabled.                                            | Pass `faucetPackage` obtained from Vocdoni.                                        |
-| `collectFaucetTokens` rejects                                               | Already funded, or on PROD.                                             | Skip if `balance > 0`; don't call on PROD.                                         |
-| `Time out waiting for transaction: …` during `createAccount`                | Chain congested or wallet has no faucet on this env.                    | Retry; bump `tx_wait.attempts`; verify env-correct faucet.                          |
+| `Invalid faucet package`                                                    | `faucetPackage` is not base64 of the JSON `{ "faucetPayload", "signature" }`, e.g. the base64 of the raw protobuf. | Re-fetch the package, or wrap it as `accounts.md` shows; verify with `parseFaucetPackage`. |
+| balance too low to create elections on PROD                                   | On PROD the faucet hands out only a small package.                      | Pass a `faucetPackage` signed by a funded account.                                 |
+| `collectFaucetTokens` rejects                                               | Already funded.                                                         | Skip if `balance > 0`.                                                             |
+| `Time out waiting for transaction: …` during `createAccount`                | Wallet not funded, or chain congested.                      | Retry; bump `tx_wait.attempts`.                                                    |
 
 ## Election creation errors
 
@@ -30,19 +30,18 @@ Companion to the [[vocdoni-sdk]] skill. Use this when debugging a thrown error o
 | `maxCensusSize must be greater than 0`                   | `maxCensusSize: 0` literally.                                                                                              | Set to `census.size`, omit, or ≥ 1.                                                           |
 | `This type of election can only have one question`       | Called `addQuestion` more than once on an Approval/MultiChoice/Budget/Quadratic election.                                  | Add a single question; use base `Election` for multi-question polls.                          |
 | `meta key "sdk" is reserved`                             | You tried to put `meta: { sdk: … }`.                                                                                       | Use a different key; `sdk` is auto-populated unless `addSDKVersion: false`.                   |
-| Insufficient balance for election                        | `client.estimateElectionCost(election) > account.balance`.                                                                | Top up via faucet or PROD faucet package; reduce `maxCensusSize`/duration.                    |
+| Insufficient balance for election                        | `client.estimateElectionCost(election) > account.balance`.                                                                | Top up via the DEV faucet or a `faucetPackage` from a funded account; reduce `maxCensusSize`/duration.                    |
 | `Time out waiting for transaction: …` during create      | Chain accepting the tx slow; or wallet not funded; or someone else won the nonce race.                                    | Retry; bump `tx_wait.attempts`; for many-elections-in-a-row, serialise.                       |
 
 ## Voting errors
 
 | Symptom                                              | Likely cause                                                                                                                                      | Fix                                                                                                            |
 | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| Vote rejected with "not in census"                   | `client.wallet.address` is not in the census; or anonymous-vs-weighted mismatch.                                                                  | `await client.isInCensus()` first. Anonymous election needs anonymous census.                                  |
+| Vote rejected with "not in census"                   | `client.wallet.address` is not in the census.                                                                  | `await client.isInCensus()` first.                                  |
 | Vote rejected with "election not ready"              | Election is not yet `ONGOING`; you submitted too fast after `createElection`.                                                                     | Poll `fetchElection(id).status` until `ONGOING` (block time ~10–13 s; budget ~30 s after create).               |
 | `Invalid vote` from `checkVote`                      | Vote shape doesn't match election type (length, value range, uniqueness, cost cap).                                                               | Read `election-types.md` for the variant's shape; call `publishedElection.checkVote(vote)` first.              |
+| `Memo cannot be longer than 256 bytes`               | Vote memo is over 256 UTF-8 bytes.                                                                                                                | Shorten it. Memos are public, even on `secretUntilTheEnd` elections.                                           |
 | `Vote already submitted`                             | `maxVoteOverwrites` exhausted.                                                                                                                    | Check `votesLeftCount` first; raise `maxVoteOverwrites` if you want changeable votes.                          |
-| `hasAlreadyVoted` always returns `null` on anonymous | Anonymous vote IDs are not deterministic — SDK can't recompute without the signature.                                                              | Save `voteId` returned by `submitVote`; pass it as `{ voteId }`.                                                |
-| Anonymous vote fails with no SIK                     | Voter never registered a SIK on this chain, or used a different password.                                                                          | `createAccount({ sik: true, password })` once per voter; use the same password at vote time.                     |
 
 ## Census creation / publishing errors
 
@@ -52,16 +51,6 @@ Companion to the [[vocdoni-sdk]] skill. Use this when debugging a thrown error o
 | `isAddress(...) === false` on `add`              | Address malformed.                                                                 | Use `getAddress(...)` from ethers to normalise.                                       |
 | `weight` validation fails                        | Passed a `number` instead of `bigint`.                                             | Use `BigInt(123)` or `123n`.                                                          |
 | `fetchProof` throws "not found"                  | Address not in census; or census not yet published.                                | Add address before publishing; await publish completion.                              |
-
-## Census3 errors
-
-| Symptom                                                  | Likely cause                                                                                          | Fix                                                                                |
-| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `Token is not yet synced`                                | `createTokenCensus` before `getToken(...).status.synced` is true.                                     | Poll `getToken` and wait.                                                          |
-| `ErrInvalidStrategyPredicate`                            | Predicate string doesn't parse.                                                                       | Use `validatePredicate(p)` to debug; check operator spelling (`AND`, not `&&`).    |
-| `ErrNoStrategyHolders`                                   | The predicate matches zero addresses.                                                                 | Relax `minBalance`, broaden tokens.                                                |
-| `Time out waiting for queue with id: …`                  | Large census creation exceeded `tx_wait.attempts`.                                                    | Bump `tx_wait.attempts` to 20+ in client constructor.                              |
-| `ErrChainIDNotSupported`                                 | Used a chain not in `getSupportedChains()`.                                                           | Check support; some chains exist on PROD but not DEV/STG and vice versa.            |
 
 ## Status / fetching errors
 
@@ -77,7 +66,22 @@ Companion to the [[vocdoni-sdk]] skill. Use this when debugging a thrown error o
 | ---------------------------------------- | --------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
 | `cspStep` 4xx / 5xx                      | CSP refuses; the auth payload was wrong.                                                      | Read the CSP's docs; check `cspInfo()` for required schema.                       |
 | Vote rejected with "invalid signature"   | `CspCensus.publicKey` doesn't match what the CSP signed with.                                  | Re-confirm the public key; rebuild the election.                                  |
+| Votes fail signature verification on an election built with SDK 0.10.0 | The CSP signs with the legacy salt (a `vocdoni/blind-csp` release older than v0.2.0, or a custom CSP), or signed a different weight than the vote carries (blind-csp always signs weight 1). | Upgrade the CSP to derive the V2 salt (`blind-csp` v0.2.0 or later), and pass a weight only if the CSP authorised it. Pinning `@vocdoni/sdk` 0.9.x does not repair an existing election and affects only elections created afterwards, and only for non-sensitive, unweighted elections; it has a security caveat (`removed-features.md#csp-salt-blind-csp`). |
 | `cspSign` throws on later election       | Token expired or already used.                                                                | Re-run the full auth flow.                                                        |
+| `Invalid CSP signature: expected a hex string; pass the object returned by cspSign to cspVote instead` | `cspSign` result passed to `new CspVote`. | Pass the object to `client.cspVote`, or pass `.signature` to `new CspVote`.     |
+| `Invalid CSP signature: expected a hex string or the object returned by cspSign` | `client.cspVote` got an object without a string `signature`. | Pass the `cspSign` result unchanged, or a `{ signature, weight }` with a hex string. |
+| `Vote weight (X) does not match the weight signed by the CSP (Y)` | `cspVote` got a weight other than the one `cspSign` signed. | Pass the same weight to both, or omit it from `cspVote` to reuse the signed weight. |
+| `Vote weight must be an integer in the range [1, 2^160)` | Weight is 0, negative, fractional or too large. | Use a bigint in [1, 2^160). An explicit `0n` throws too.                        |
+
+## Removed by the chain or the SaaS
+
+| Symptom                                                                 | Likely cause                                                       | Fix                                                                                  |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------ |
+| `endpoint removed: <METHOD> <path>: <reason>` (code 4067)               | Old SDK calling a route the chain dropped.                         | Upgrade to `@vocdoni/sdk` 0.10.0; `removed-features.md` names the replacement.       |
+| `anonymous process not supported`; HTTP 410 on `POST /censuses/zkweighted` | `electionType.anonymous = true`.                                | Drop the flag. See `removed-features.md`.                                            |
+| `VocdoniCensus3Client` call fails with HTTP 404 (PROD) or a DNS `ENOTFOUND` error (DEV/STG) | Census3 is shut down. | Build a `WeightedCensus` from a snapshot of the holders, with bigint weights (`removed-features.md`). |
+| Signing calls fail against the Vocdoni SaaS (`RemoteSigner`)            | The SaaS removed `/transactions*` in October 2026.                 | Sign with a local `Wallet`, or run your own signer service.                          |
+| TLS handshake error from `api-stg.faucet.vocdoni.net`                  | The STG faucet fails its TLS handshake.                            | Use `EnvOptions.DEV` or a `faucetPackage`; see `removed-features.md`.               |
 
 ## General debugging checklist
 
@@ -95,6 +99,5 @@ Companion to the [[vocdoni-sdk]] skill. Use this when debugging a thrown error o
 - `accounts.md` — faucet, balance.
 - `elections.md`, `election-types.md` — election shape.
 - `voting.md` — the check methods listed above.
-- `anonymous.md` — SIK and password specifics.
 - `csp.md` — CSP-specific failure modes.
-- `census3.md` — Census3 queue timeouts.
+- `removed-features.md` — dropped features (anonymous voting, Census3, SIKs, `RemoteSigner` against the SaaS).

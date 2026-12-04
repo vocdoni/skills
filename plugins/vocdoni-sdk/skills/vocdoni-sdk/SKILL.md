@@ -1,6 +1,6 @@
 ---
 name: vocdoni-sdk
-description: Legacy. Use this skill when maintaining existing code that uses the legacy Vocdoni SDK (`@vocdoni/sdk`), the TypeScript client of the Vochain `/v2` API, once served by vocdoni-node and now by vocdoni-sequencer. Triggers on imports from `@vocdoni/sdk`, VocdoniSDKClient, EnvOptions.DEV/STG/PROD, Vochain accounts and the faucet, census classes (PlainCensus/WeightedCensus/CspCensus), election variants (approval / ranked / multichoice / budget / quadratic), CSP voting and reading results through this SDK. Anonymous (ZK) voting and Census3 (VocdoniCensus3Client, TokenCensus) no longer work on the chain. New integrations do not use this SDK: they build on the Vocdoni Integrator SDK (`@vocdoni/api-client`, `@vocdoni/api-voting`) against the SaaS API, covered by the vocdoni-integrator-sdk skill.
+description: Legacy. Use this skill when maintaining existing code that uses the legacy Vocdoni SDK (`@vocdoni/sdk`), the TypeScript client of the Vochain `/v2` API, now served by vocdoni-sequencer. Triggers on imports from `@vocdoni/sdk`, VocdoniSDKClient, EnvOptions.DEV/STG/PROD, Vochain accounts and the faucet, census classes (PlainCensus/WeightedCensus/CspCensus), election variants (approval / ranked / multichoice / budget / quadratic), CSP voting (cspStep, cspSign, CspVote, weighted CSP votes), vote memos, reading results, and upgrading to @vocdoni/sdk 0.10.0. Also use when old code calls something the chain dropped (AnonymousVote, SIKs, VocdoniCensus3Client, TokenCensus, RemoteSigner) and needs a replacement. New integrations do not use this SDK: they build on the Vocdoni Integrator SDK (`@vocdoni/api-client`, `@vocdoni/api-voting`) against the SaaS API, covered by the vocdoni-integrator-sdk skill.
 ---
 
 # Vocdoni SDK
@@ -16,17 +16,19 @@ description: Legacy. Use this skill when maintaining existing code that uses the
 >   `/chain/transactions/page/` and similar, which now answer 410 (code 4067). 0.9.0 and newer use
 >   `?page=` queries: upgrade. The full list is in the [[vocdoni-sequencer]] skill's
 >   `references/removed-routes.md`.
-> - **Anonymous (ZK) voting** is rejected at election creation, and `/siks/*` and
->   `/chain/info/circuit` return 410.
+> - **Anonymous (ZK) voting** is rejected at election creation; the SIK and circuit routes return 410.
 > - **Census3** is shut down, so `VocdoniCensus3Client`, `TokenCensus` and `StrategyCensus` fail.
+> - **RemoteSigner** against the SaaS can log in but cannot sign: its `/transactions` routes are gone.
+> - **CSP elections need the V2 salt.** 0.10.0 publishes them as `OFF_CHAIN_CA_V2`, so the CSP must be `vocdoni/blind-csp` v0.2.0 or later (see `references/removed-features.md`).
+> - **Test on `EnvOptions.DEV`.** Its faucet funds accounts automatically. If the STG faucet fails, see `references/removed-features.md`.
 >
-> `references/anonymous.md`, `references/census3.md` and their recipes are kept only to read old
-> code.
+> What breaks and what to use instead: `references/removed-features.md`.
+> This skill tracks `@vocdoni/sdk` 0.10.0.
 
-The `@vocdoni/sdk` TypeScript/JavaScript library is the official client for the [Vocdoni voting protocol](https://docs.vocdoni.io). It lets an application:
+The `@vocdoni/sdk` TypeScript/JavaScript library is the official client for the [Vocdoni voting protocol](https://vocdoni.io/developers). It lets an application:
 
 - Bootstrap a signing account on the Vocdoni chain (vochain).
-- Build a census of eligible voters (plain list, weighted, CSP-gated, or token-holder via Census3).
+- Build a census of eligible voters (plain list, weighted, or CSP-gated).
 - Create a voting process ("election") with a wide range of variants and configurations.
 - Cast votes and read results.
 
@@ -53,10 +55,10 @@ This skill is the entry point. Read the section that matches the task; load the 
 | Ranked / linear-weighted-choice voting                  | `references/election-types.md` + `references/voting.md`      | `recipes/ranked-vote.ts`          |
 | Multi-choice voting (min/max, can-abstain)              | `references/election-types.md` + `references/voting.md`      | `recipes/multichoice-vote.ts`     |
 | Budget-based voting (allocate credits)                  | `references/election-types.md` + `references/voting.md`      | —                                 |
-| Anonymous voting (ZK proofs hide voter identity)        | `references/anonymous.md` + `references/voting.md`           | `recipes/anonymous-vote.ts`       |
 | CSP-gated voting (blind-signature census)               | `references/csp.md` + `references/census.md`                 | `recipes/csp-vote.ts`             |
-| Token-holder census from an ERC20/721                   | `references/census3.md`                                      | `recipes/token-census.ts`         |
-| Multi-token strategy census ("(A OR B) AND C")          | `references/census3.md`                                      | `recipes/token-census.ts`         |
+| Weighted CSP vote / vote memo (SDK 0.10.0)              | `references/csp.md` + `references/voting.md`                 | `recipes/csp-vote.ts`             |
+| Code uses anonymous voting, SIKs, Census3 or RemoteSigner | `references/removed-features.md`                           | —                                 |
+| Upgrade an old SDK                                      | `references/removed-features.md`                             | —                                 |
 | Read election results / status                          | `references/results.md`                                      | —                                 |
 | Pause / cancel / end / continue an election             | `references/elections.md`                                    | —                                 |
 | Debug a runtime error                                   | `references/errors.md`                                       | —                                 |
@@ -74,12 +76,12 @@ import {
   Vote,
 } from '@vocdoni/sdk';
 
-// 1. Client. EnvOptions.STG is the recommended testing environment; DEV resets often; PROD is mainnet.
+// 1. Client. EnvOptions.DEV is the testing environment; PROD is mainnet.
 const creator = Wallet.createRandom();
-const client = new VocdoniSDKClient({ env: EnvOptions.STG, wallet: creator });
+const client = new VocdoniSDKClient({ env: EnvOptions.DEV, wallet: creator });
 
-// 2. Bootstrap the creator's account on the Vocdoni chain (faucet runs automatically on STG/DEV).
-await client.createAccount();
+// 2. Bootstrap the creator's account on the Vocdoni chain (faucet runs automatically when no faucetPackage is passed).
+await client.createAccount({ sik: false });
 
 // 3. Build a census of eligible voters.
 const census = new PlainCensus();
@@ -110,21 +112,16 @@ const result = await client.fetchElection();
 console.log(result.results); // [[ "1", "0" ]]  → 1 vote for choice 0 ("Yes")
 ```
 
-This is the spine of every Vocdoni flow. Every variant — anonymous, CSP, token-gated, quadratic, ranked — is the same shape with a different census, a different election variant class, and/or different `voteType` parameters.
+This is the spine of every Vocdoni flow. Every variant (CSP, weighted, quadratic, ranked) is the same shape with a different census, a different election variant class, and/or different `voteType` parameters.
 
 ## Mental model
 
-- **Vocdoni runs its own blockchain (the *vochain*).** Account creation, election creation, and votes are all signed transactions against this chain.
-- **Three blockchain environments:** `EnvOptions.DEV` (resets often, faucet on), `EnvOptions.STG` (stable testnet, recommended), `EnvOptions.PROD` (real elections). The same code works on all three; only the constant changes.
-- **Two clients:** `VocdoniSDKClient` (everything on the vochain) and `VocdoniCensus3Client` (a separate API that produces censuses from on-chain ERC20/721 holdings). They cooperate: Census3 hands a `TokenCensus`/`StrategyCensus` to the main client.
+- **The Vochain is Vocdoni's own chain, now a single node (vocdoni-sequencer / voconed) behind the SaaS; `/v2` is its API.** Account creation, election creation, and votes are all signed transactions against it.
+- **Three environments:** `EnvOptions.DEV` (testing; the faucet works; it may be reset), STG (stable API, but its faucet can fail the TLS handshake, so use DEV for testing; see `references/removed-features.md`), `EnvOptions.PROD` (real elections; the faucet hands out only a small package, so real budgets come from a faucet package signed by a funded account). The same code works on all three; only the constant changes.
 - **The signer matters who you're acting as.** Creating an election uses the creator's wallet; submitting a vote uses the voter's wallet. The client's `wallet` is mutable (`client.wallet = voter`) and a new client can be cheaply instantiated per actor.
 - **`client.setElectionId(id)` is sticky.** Many methods (`submitVote`, `isInCensus`, `hasAlreadyVoted`, `fetchElection`) default to this stored ID. Forgetting to set it is a frequent bug.
 - **Election creation is asynchronous on-chain.** After `createElection()` returns, wait until `client.fetchElection(id).then(e => e.status)` reaches `ElectionStatus.ONGOING` before voting. Block time is ~10–13s; recipes show the polling pattern.
-- **Census types are bound to election types.** Anonymous elections need an anonymous-type census; CSP elections need a `CspCensus`; weighted/quadratic typically want a `WeightedCensus`. `references/census.md` and `references/election-types.md` cross-link these constraints.
-
-## A note on Census3 vs the main SDK
-
-If the user wants a census **from token holders or LP positions on a real chain (Ethereum, Polygon, …)**, that comes from [Census3](https://github.com/vocdoni/census3), exposed via `VocdoniCensus3Client` in the same npm package. It returns a `TokenCensus` or `StrategyCensus` that plugs directly into `Election.from({ census, … })` on the main `VocdoniSDKClient`. Treat Census3 as a sibling service — separate API, different methods, same package import.
+- **Census types are bound to election types.** CSP elections need a `CspCensus`; weighted/quadratic typically want a `WeightedCensus`. `references/census.md` and `references/election-types.md` cross-link these constraints.
 
 ## Trustworthy reading order when the task is open-ended
 
@@ -136,9 +133,8 @@ If the user hasn't pinned the shape of the task, this is the safest order to loa
 4. `references/voting.md` — submit-vote shape, the `Vote` constructor, the check methods (`isInCensus`, `hasAlreadyVoted`).
 5. Then a `recipes/*.ts` file for the closest scenario.
 
-Anonymous, CSP, Census3, and election-type variants are specializations of this baseline — go to their reference when you know that's the shape.
+CSP and election-type variants are specializations of this baseline — go to their reference when you know that's the shape.
 
 ## Sibling skill: the ballot protocol
 
 For protocol-level questions ("what shape is the vote array", "what does my result matrix mean", "what is `costExponent` *really*", "discrete vs index-weighted aggregation"), load the [[vocdoni-ballot-protocol]] skill in the same plugin. It encodes the on-chain data model the SDK serialises into — useful for debugging vote-shape errors and understanding why a given election variant constrains things the way it does.
-

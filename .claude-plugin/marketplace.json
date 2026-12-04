@@ -70,7 +70,7 @@
       "name": "vocdoni-sdk",
       "source": "./plugins/vocdoni-sdk",
       "description": "Legacy reference for the Vocdoni SDK (@vocdoni/sdk), the client of the Vochain /v2 API, kept to maintain existing code: client setup, accounts, census types, election variants and CSP voting, plus the ballot protocol the chain enforces. New integrations use vocdoni-integrator-sdk.",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "category": "sdk",
       "tags": ["vocdoni", "voting", "elections", "sdk", "legacy", "vochain", "ballot-protocol"],
       "license": "AGPL-3.0-or-later",

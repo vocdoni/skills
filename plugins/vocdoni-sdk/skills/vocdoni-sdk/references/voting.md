@@ -17,7 +17,7 @@ const voteId = await client.submitVote(vote);
 console.log(`${client.explorerUrl}/verify/#/${voteId}`);
 ```
 
-`submitVote` returns the vote ID (also known as the nullifier on anonymous elections). You can hand it to the voter to look up their receipt.
+`submitVote` returns the vote ID. You can hand it to the voter to look up their receipt.
 
 ## Vote shape
 
@@ -67,12 +67,6 @@ const previousVoteId = await client.hasAlreadyVoted();
 // returns the vote ID (string) if they voted, or null otherwise
 ```
 
-For anonymous elections, you must pass `voteId` (the SDK can't derive it deterministically):
-
-```ts
-await client.hasAlreadyVoted({ voteId: '<known vote id>' });
-```
-
 ## How many times can they still vote?
 
 If the election allows overwrites (`voteType.maxVoteOverwrites > 0`), each address can resubmit up to that many additional times. To check:
@@ -84,8 +78,6 @@ const remaining = await client.votesLeftCount();
 const canVote = await client.isAbleToVote(); // sugar: votesLeftCount() > 0
 ```
 
-For anonymous elections, again pass `voteId`.
-
 ## `submitVote` — step-by-step
 
 When you need progress (UI spinners, telemetry), use the async-generator variant:
@@ -94,9 +86,7 @@ When you need progress (UI spinners, telemetry), use the async-generator variant
 for await (const step of client.submitVoteSteps(vote)) {
   switch (step.key) {
     case 'get-election':  /* fetched election metadata */ break;
-    case 'get-proof':     /* census proof fetched */ break;
-    case 'get-signature': /* CSP/anon signature obtained */ break;
-    case 'calc-zk-proof': /* ZK proof generated (anonymous only) */ break;
+    case 'get-proof':     /* census proof fetched, or CSP signature attached to the vote */ break;
     case 'generate-tx':   /* tx built */ break;
     case 'sign-tx':       /* tx signed */ break;
     case 'done':          console.log('voteId', step.voteId); break;
@@ -109,41 +99,47 @@ for await (const step of client.submitVoteSteps(vote)) {
 ### `Vote` — standard ballot
 
 ```ts
-new Vote(votes: Array<number | bigint>);
+new Vote(votes: Array<number | bigint>, memo?: string);
 ```
 
-For all non-anonymous, non-CSP elections.
+For all non-CSP elections.
 
-### `AnonymousVote` — anonymous (ZK) ballot
+### Vote memo (0.10.0)
 
 ```ts
-import { AnonymousVote } from '@vocdoni/sdk';
-
-const vote = new AnonymousVote(
-  [0],          // votes
-  undefined,    // signature — optional; SDK can generate from client.wallet
-  'mypassword', // password used to derive the SIK; default '0'
-);
+const vote = new Vote([0], 'optional note');
+vote.memo = 'or set it later';
 ```
 
-The full anonymous flow (SIK registration, circuit fetching) is in `anonymous.md`.
+- Max 256 UTF-8 bytes. Longer throws `Memo cannot be longer than 256 bytes`. An empty memo is omitted.
+- The chain stores the memo verbatim and serves it in the clear, even on `secretUntilTheEnd` elections. Do not put anything secret in it.
+- The SDK's vote-info types don't expose it. Read it from the raw API: `GET ${client.url}/votes/${voteId}`, field `memo` (base64).
+- `cspVote` copies the memo of the `Vote` it wraps.
+
+`AnonymousVote` still exists in the SDK, but the chain rejects anonymous elections, see `removed-features.md`.
 
 ### `CspVote` — blind-signature ballot
 
 ```ts
-import { CspVote } from '@vocdoni/sdk';
+import { CspProofType, CspVote, Vote } from '@vocdoni/sdk';
 
-const vote = new CspVote(
-  [0],                       // votes
-  unblindedCspSignature,     // required
-  CspProofType.ECDSA_BLIND,  // optional; defaults vary
-  /* weight? */ BigInt(1),
+const sig = await client.cspSign(voterAddress, token); // { signature, weight }
+
+// Normal path: pass the cspSign result straight to cspVote.
+const vote = client.cspVote(new Vote([0]), sig);
+
+// Direct constructor: takes the hex string, not the cspSign object.
+const directVote = new CspVote(
+  [0],                                  // votes
+  sig.signature,                        // required: string
+  CspProofType.ECDSA_BLIND_PIDSALTED,   // optional; SDK default
+  /* weight? */ sig.weight,             // must match the weight the CSP signed
 );
 ```
 
 The full CSP flow is in `csp.md`.
 
-`submitVote` accepts all three subclasses transparently — it dispatches to the right proof generator based on the election's census type.
+`submitVote` accepts `Vote` and `CspVote` transparently — it dispatches to the right proof generator based on the election's census type.
 
 ## Defaulting to the client's stored state
 
@@ -163,8 +159,8 @@ If you call them without setting `electionId` (and without an `electionId` optio
 ## Pattern: vote with a different wallet on the same client
 
 ```ts
-const client = new VocdoniSDKClient({ env: EnvOptions.STG, wallet: creator });
-await client.createAccount();
+const client = new VocdoniSDKClient({ env: EnvOptions.DEV, wallet: creator });
+await client.createAccount({ sik: false });
 // … create election …
 client.setElectionId(electionId);
 
@@ -184,7 +180,7 @@ import { Wallet } from '@ethersproject/wallet';
 import { EnvOptions, VocdoniSDKClient, Vote } from '@vocdoni/sdk';
 
 await Promise.all(voters.map((voter) => {
-  const c = new VocdoniSDKClient({ env: EnvOptions.STG, wallet: voter, electionId });
+  const c = new VocdoniSDKClient({ env: EnvOptions.DEV, wallet: voter, electionId });
   return c.submitVote(new Vote([Math.round(Math.random())]));
 }));
 ```
@@ -206,4 +202,4 @@ Each `submitVote` fetches its own proof and signs independently; no shared state
 
 - `elections.md` and `election-types.md` — vote shape per election kind.
 - `results.md` — read back vote counts, status.
-- `anonymous.md`, `csp.md` — specialised flows for `AnonymousVote` and `CspVote`.
+- `csp.md` — the CSP flow for `CspVote`. `removed-features.md` — why `AnonymousVote` no longer works.

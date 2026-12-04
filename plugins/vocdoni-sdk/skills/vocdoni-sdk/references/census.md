@@ -2,7 +2,7 @@
 
 Companion to the [[vocdoni-sdk]] skill. Use this when deciding which census class to use for a given election, how to add voters, how publishing works, or how `CspCensus` (blind-signature gate) and `PublishedCensus` (re-use of an existing census) fit in.
 
-For token-holder censuses (ERC20/ERC721 from real chains), see `census3.md` — those produce `TokenCensus`/`StrategyCensus`, which extend `PublishedCensus` and plug into elections the same way.
+Token-holder censuses (Census3) are gone, see `removed-features.md`; snapshot the holders into a `WeightedCensus` instead.
 
 ## Census types and when to use each
 
@@ -12,8 +12,6 @@ For token-holder censuses (ERC20/ERC721 from real chains), see `census3.md` — 
 | `WeightedCensus`   | Built locally, custom weights    | Voters have different stakes (token balances, shares, credits for quadratic/budget elections).     |
 | `CspCensus`        | Reference to a CSP service       | Identity is gated by an external authority via blind signatures (KYC, allowlist, anti-Sybil API).  |
 | `PublishedCensus`  | Reference to an already-published census | Re-using a census you previously published, or one published by another tool.                       |
-| `TokenCensus`      | Census3 (from `census3.md`)      | Holders of a single ERC20/ERC721 on a real chain.                                                  |
-| `StrategyCensus`   | Census3 (from `census3.md`)      | Multi-token predicate (`(A OR B) AND C`), with optional `minBalance` per token.                    |
 
 The first three are common; pick by election shape.
 
@@ -23,9 +21,9 @@ Internally the SDK distinguishes by `CensusType`:
 
 ```ts
 enum CensusType {
-  WEIGHTED  = 'weighted',    // off-chain merkle (PlainCensus, WeightedCensus, TokenCensus non-anon, StrategyCensus non-anon)
-  ANONYMOUS = 'zkweighted',  // off-chain merkle + ZK proofs (anonymous voting)
-  CSP       = 'csp',         // CspCensus
+  WEIGHTED  = 'weighted',    // PlainCensus, WeightedCensus
+  ANONYMOUS = 'zkweighted',  // rejected: POST /censuses/zkweighted answers 410
+  CSP       = 'csp',         // CspCensus; published as census origin OFF_CHAIN_CA_V2 since SDK 0.10.0
   UNKNOWN   = 'unknown',
 }
 ```
@@ -86,6 +84,8 @@ const census = new CspCensus(
 
 There's no `.add()` — there's no participant list locally. The CSP authority decides who can vote at vote time. See `csp.md` for the full voting flow (it has multi-step auth with the CSP server).
 
+Since SDK 0.10.0 this election is published as census origin `OFF_CHAIN_CA_V2`, so the CSP must sign with the V2 salt (see `csp.md`).
+
 ## `PublishedCensus` — reference an existing census
 
 If a census was already created (by you in a previous run, or by another tool), reference it without rebuilding:
@@ -96,7 +96,7 @@ import { CensusType, PublishedCensus } from '@vocdoni/sdk';
 const census = new PublishedCensus(
   '<merkle root, hex>',            // censusId
   '<ipfs:// uri>',                  // censusURI
-  CensusType.WEIGHTED,              // or ANONYMOUS, CSP
+  CensusType.WEIGHTED,              // or CSP
   /* size?  */ 1234,
   /* weight? */ BigInt('1000000'),
 );
@@ -144,7 +144,7 @@ const proof = await client.censusService.fetchProof(censusId, voterAddress);
 - **Addresses must be valid Ethereum addresses.** The SDK calls `isAddress()`. Comparison is case-insensitive internally; both `0xAbCd…` and `0xabcd…` work.
 - **Weights are `bigint`.** Don't pass `Number`. Use `BigInt(123)` or `123n`.
 - **Census must be published before the election is created.** `client.createElection()` handles this automatically for local `PlainCensus` / `WeightedCensus`. If you instantiate a `PublishedCensus` with a wrong root/URI, election creation will succeed but voting will fail (no proof generatable).
-- **Census class ↔ election type pairing.** Anonymous elections (`electionType.anonymous = true`) need an anonymous-type census (built the same way but published as `ANONYMOUS`; see `anonymous.md`). CSP elections need `CspCensus`. Mixing them produces opaque errors at vote time.
+- **Census class ↔ election type pairing.** CSP elections need `CspCensus`. Mixing census and election types produces opaque errors at vote time.
 - **Dynamic census.** If you set `electionType.dynamicCensus = true` you can add voters after election creation via `client.changeElectionCensus(electionId, censusId, censusURI, maxCensusSize?)`. Otherwise the census is locked at creation.
 - **`maxCensusSize`.** On the election you may set `maxCensusSize` to cap eligible voters; it must be ≥ actual census size at creation. Setting it lets you later add voters up to that cap with `client.changeElectionMaxCensusSize(...)`.
 
@@ -152,6 +152,5 @@ const proof = await client.censusService.fetchProof(censusId, voterAddress);
 
 - `elections.md` — how a census is passed into `Election.from({ census })`.
 - `voting.md` — `client.isInCensus()`, vote submission proof generation.
-- `anonymous.md` — how anonymous censuses differ.
 - `csp.md` — full CSP flow.
-- `census3.md` — token-holder censuses producing `TokenCensus`/`StrategyCensus`.
+- `removed-features.md` — the dropped census types (Census3 tokens, anonymous).
