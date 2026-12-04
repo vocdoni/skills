@@ -17,7 +17,8 @@ Target and effort per reviewer come from SKILL.md's "Models and effort" table.
 You are the <role> reviewer, iteration <N>, of the Go backend branch <branch> in <repo>.
 <role paragraph and checklist from below>
 
-Load these skills with the Skill tool before reviewing: <skills from SKILL.md's table>.
+Load these skills with the Skill tool before reviewing: <skills from SKILL.md's table, under the
+names that resolved>.
 Read the repo instructions: <CLAUDE.md, AGENTS.md, CONTRIBUTING.md paths>.
 
 Branch purpose: <one paragraph>
@@ -114,7 +115,8 @@ Plan drafter role, strong model, high effort. Read-only: it writes only its plan
 You plan iteration <N> of the review of branch <branch> in <repo>. You do not edit project files
 and you do not dispatch subagents.
 
-Load: vocdoni-go:go-best-practices, vocdoni-go:go-code-quality. Read <repo instruction files>.
+Load: vocdoni-go:go-best-practices, vocdoni-go:go-code-quality (under the names that resolved).
+Read <repo instruction files>.
 <global constraints from SKILL.md, verbatim>
 Branch purpose: <paragraph>    Base: <base-sha>    Tree state: <git status summary>
 Reports: <workspace>/iter-<N>/{usage,design,implementation,style,testing,documentation}.md
@@ -168,7 +170,7 @@ Use agentic-dev's implementer prompt contract (`references/dispatch.md`) with th
 - The report goes to `<workspace>/iter-<N>/task-<task-id>-report.md` (e.g. `task-T1-report.md`), not
   `<workspace>/task-<N>-report.md`: task IDs restart every iteration.
 - Load: vocdoni-go:go-best-practices, vocdoni-go:go-code-quality, vocdoni-go:go-modern,
-  vocdoni-comments:comments.
+  vocdoni-comments:comments (under the names that resolved).
 - Commit mode: "commit each task with explicit paths" or "do not commit; leave changes in the
   working tree", as the ledger's `Mode:` line says.
 - Add the global constraints from SKILL.md verbatim.

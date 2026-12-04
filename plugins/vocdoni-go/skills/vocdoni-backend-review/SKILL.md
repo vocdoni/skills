@@ -31,9 +31,10 @@ holds this file's path.
 
 Load each of these with the Skill tool before anything else. Each may resolve by its
 plugin-qualified name or, under an npx install (which installs skills under bare names), by its
-bare name, such as `subagent-driven-development`. Load it under whichever resolves. Stop only if
-neither does: tell the owner which plugin to install (`claude plugin install <plugin>@vocdoni`);
-never substitute another skill for it.
+bare name, such as `subagent-driven-development`. Load it under whichever resolves, and give
+subagents the names that resolved, in place of the qualified names in `references/prompts.md`.
+Stop only if neither does: tell the owner which plugin to install (`claude plugin install
+<plugin>@vocdoni`); never substitute another skill for it.
 
 | Skill | Plugin | Who gets it |
 |---|---|---|
