@@ -13,7 +13,7 @@
  * pass createAccount({ faucetPackage, sik: false }) signed by a funded account.
  *
  * Usage:
- *   yarn add @vocdoni/sdk @ethersproject/wallet
+ *   yarn add @vocdoni/sdk@0.10.0 @ethersproject/wallet
  *   ts-node basic-poll.ts
  */
 

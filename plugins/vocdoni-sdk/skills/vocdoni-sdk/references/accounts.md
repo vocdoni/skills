@@ -25,6 +25,8 @@ client.createAccount(options?: {
 }): Promise<AccountData>
 ```
 
+The next `@vocdoni/sdk` release drops the `sik` option; remove the argument when you upgrade past 0.10.0.
+
 Return value:
 
 ```ts

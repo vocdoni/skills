@@ -79,8 +79,9 @@ async function main() {
   // cspVote reuses it.
   const cspSignature = await voterClient.cspSign(voter.address, step1.token);
 
-  // Build and submit the CSP vote. The memo is optional, max 256 bytes.
-  const cspVote = voterClient.cspVote(new Vote([0], 'optional memo, max 256 bytes'), cspSignature);
+  // Build and submit the CSP vote.
+  // Optional public memo (max 256 bytes, stored in the clear): new Vote([0], 'memo')
+  const cspVote = voterClient.cspVote(new Vote([0]), cspSignature);
   const voteId = await voterClient.submitVote(cspVote);
 
   console.log(`Voted (id: ${voteId}). Verify: ${voterClient.explorerUrl}/verify/#/${voteId}`);

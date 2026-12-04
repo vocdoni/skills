@@ -42,7 +42,7 @@ The chain is now [[vocdoni-sequencer]]. A removed route answers HTTP 410 with AP
 
 **What happens now:** no-ops. The chain ignores `tx.SIK`, the account JSON has no `sik` field, and `tempSIKs` is never read. `createAccount()` still spends one extra wallet signature and a Poseidon hash on the SIK.
 
-**Do instead:** pass `createAccount({ sik: false })` to skip the signature, and remove the other options.
+**Do instead:** pass `createAccount({ sik: false })` to skip the signature, and remove the other options. The next `@vocdoni/sdk` release drops the `sik` option; remove the argument when you upgrade past 0.10.0.
 
 ## Census3
 
@@ -95,4 +95,4 @@ The chain is now [[vocdoni-sequencer]]. A removed route answers HTTP 410 with AP
 
 - Upgrade `blind-csp` to v0.2.0 or later. It derives the V2 salt for these elections, but signs weight 1 for every voter, so it serves unweighted votes only.
 - For weighted votes, `@vocdoni/sdk` needs a CSP that implements the blind-csp API and signs per-voter weights with the V2 salt. The Vocdoni SaaS CSP signs weights but is reached through [[vocdoni-integrator-sdk]], not this SDK (see `csp.md`).
-- Last resort, for a CSP you cannot upgrade: pin `@vocdoni/sdk` 0.9.x. The chain still accepts legacy `OFF_CHAIN_CA` elections (what 0.9.x creates) with a deprecation warning, but plans to reject them.
+- Last resort, for a CSP you cannot upgrade: pin `@vocdoni/sdk` 0.9.x, only for non-sensitive, unweighted elections. It creates legacy `OFF_CHAIN_CA` elections, which the chain accepts with a deprecation warning and plans to reject. Their salt is `processID[:20]` (chain ID plus organisation address prefix), shared by every election of the organisation, so a blind signature for one election also verifies on the others, and the salt does not bind the vote weight.

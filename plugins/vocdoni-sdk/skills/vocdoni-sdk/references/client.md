@@ -5,7 +5,7 @@ Companion to the [[vocdoni-sdk]] skill. Use this when setting up the main client
 ## Install
 
 ```sh
-npm i @vocdoni/sdk
+npm i @vocdoni/sdk@0.10.0
 # or yarn add / pnpm add
 ```
 
