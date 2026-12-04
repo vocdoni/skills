@@ -1,5 +1,27 @@
 # @vocdoni/skills
 
+## 0.7.0
+
+### Minor Changes
+
+- [#97](https://github.com/vocdoni/skills/pull/97) [`dfc0e8f`](https://github.com/vocdoni/skills/commit/dfc0e8f80340376d4b63b781267d29d6833374b0) Thanks [@elboletaire](https://github.com/elboletaire)! - The agentic-dev subagent-driven-development skill now sets a thinking effort per model role, recorded on the ledger's `Effort:` line, and passes it with the model on every dispatch.
+
+- [#102](https://github.com/vocdoni/skills/pull/102) [`c84dc69`](https://github.com/vocdoni/skills/commit/c84dc69ca21bf691261e8989d6d5137c0f92930c) Thanks [@altergui](https://github.com/altergui)! - `vocdoni-contributing` 0.7.0: every PR is linked to the issue it closes through `addCloseIssueReferences` as well as `Closes #N`, so it shows under the issue whatever its base, and every PR or stack closes the issue it tracks (a follow-up gets its own, with no parent, even while the original is still open). An epic is wired on the host instead of in its body: one sub-issue per repository attached directly to the epic, an `epic-<slug>` label on the epic, its sub-issues and their PRs in every repository, and "blocked by" only for real dependencies.
+
+- [#100](https://github.com/vocdoni/skills/pull/100) [`ef0f5a1`](https://github.com/vocdoni/skills/commit/ef0f5a1d17217f1a91821c45e938c39d8ba284ff) Thanks [@elboletaire](https://github.com/elboletaire)! - `davinci-sdk` now comes from the davinci-sdk repository and covers `@vocdoni/davinci-sdk` 6.x: OP Mainnet, key modes, the grace window, the uploader, vote receipts and `waitForResults`. The old skill described 0.4.0, whose hosts and APIs are gone. It is a remote plugin like `vocdoni-integrator-sdk`: the npm package no longer bundles it, and `npx @vocdoni/skills@latest install --plugin davinci-sdk --force` clones it on demand and replaces the old copy (`--offline` uses the cached clone). In Claude Code, run `claude plugin marketplace update vocdoni` and `claude plugin update davinci-sdk@vocdoni`; the plugin has no version, so later updates follow the davinci-sdk repository's commits.
+  
+  `install --force` and `uninstall` now also replace or remove a dangling symlink, such as a `--symlink` install of a skill whose source directory is gone.
+
+- [#78](https://github.com/vocdoni/skills/pull/78) [`6834d12`](https://github.com/vocdoni/skills/commit/6834d12838cac91d350090ae22b95bd50e73a927) Thanks [@lucasmenendez](https://github.com/lucasmenendez)! - Adds the `vocdoni-backend-review` skill to `vocdoni-go` (0.2.0): an explicitly invoked, iterative review of a Vocdoni Go backend branch. Six independent subagent reviewers (usage, design, implementation, style, testing, documentation) review the full diff against a fixed base, a planner and an implementer fix the findings, and the loop repeats until all six report clean, within an iteration budget and with a ledger in `.delivery/`.
+
+- [#98](https://github.com/vocdoni/skills/pull/98) [`3dc0fa4`](https://github.com/vocdoni/skills/commit/3dc0fa461b07696fc0080774d2b6feb9596d4282) Thanks [@elboletaire](https://github.com/elboletaire)! - Updates `vocdoni-sdk` (0.3.0) to `@vocdoni/sdk` 0.10.0 and the chain as it runs today. Removes the anonymous (ZK) voting and Census3 references and recipes and adds `references/removed-features.md`, which maps each dropped SDK feature (anonymous voting, SIKs, Census3, `RemoteSigner` against the SaaS, pre-0.9 pagination) to its replacement and links to `vocdoni-sequencer`'s route list. Documents `cspSign` resolving to `{ signature, weight }`, weighted CSP votes, CSP elections now using `OFF_CHAIN_CA_V2`, and the vote `memo`. Recommends `EnvOptions.DEV` for testing, and fixes the dead SaaS and docs URLs.
+
+- [#95](https://github.com/vocdoni/skills/pull/95) [`ad65a42`](https://github.com/vocdoni/skills/commit/ad65a42bc4cb170df31e46b862650977b45ebf45) Thanks [@lucasmenendez](https://github.com/lucasmenendez)! - Updates the skills to the current Vocdoni stack. Adds the `vocdoni-sequencer` plugin (0.1.0): the single-node Vochain (`voconed`) behind saas-backend that replaced the archived `vocdoni-node`, what changed for `/v2` API consumers, how to run it locally, and how it differs from the Davinci sequencer. Marks `vocdoni-sdk` (0.2.0) as legacy: `@vocdoni/sdk` is kept to maintain existing code, its anonymous (ZK) voting and Census3 parts are flagged as no longer working, and new integrations are pointed at `vocdoni-integrator-sdk`. Corrects `vocdoni-ballot-protocol` against the sequencer: `costExponent` is a plain exponent, `minValue` and `minTotalCost` are new, and plaintext ballots are rejected at submission.
+
+### Patch Changes
+
+- [#99](https://github.com/vocdoni/skills/pull/99) [`1a8efbb`](https://github.com/vocdoni/skills/commit/1a8efbb6e2ec0cfabf22c1b25997228c1de950b1) Thanks [@elboletaire](https://github.com/elboletaire)! - The `vocdoni-integrator-sdk` marketplace entry now declares `LGPL-3.0-or-later`, the license of the repo the skill lives in, and its blurb lists `@vocdoni/ballot` alongside the other packages.
+
 ## 0.6.0
 
 ### Minor Changes
