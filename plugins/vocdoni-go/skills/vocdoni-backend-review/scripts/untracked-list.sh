@@ -5,7 +5,8 @@
 #   a nested repo    "repo" (by name only: nothing runs inside it, so changes within are invisible)
 #   anything else    "other"
 # Two listings taken before and after an iteration differ where an untracked path was added,
-# had its content edited, was retargeted or removed (mode changes and nested repos excepted). Paths are raw (core.quotePath=false).
+# had its content edited, was retargeted or removed (mode changes and nested repos excepted).
+# Paths are raw (core.quotePath=false).
 # Exits non-zero and prints nothing when git ls-files fails or warns (e.g. an unreadable
 # directory, whose contents would otherwise read as removed) or a file cannot be hashed.
 # A filename containing a newline breaks the one-line-per-path format; changes are still detected.

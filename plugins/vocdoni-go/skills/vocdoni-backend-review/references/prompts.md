@@ -122,7 +122,7 @@ Finding IDs: <workspace>/iter-<N>/findings.md (earlier iterations: iter-<K>/find
 Gate audit to address, if the gate sent work back: <workspace>/iter-<N>/gate.md (only the findings listed on the ledger's `Iter <N>: G done` line)
 Owner's uncommitted changes, in no-commit mode when step 9 saved them: <workspace>/owner.patch, <workspace>/owner-untracked.lst
 Pre-flight audit to address, if it returned REPLAN or EXECUTE AFTER FIXES: <workspace>/iter-<N>/preflight.md (all of it: rulings come only on the final plan)
-Second pre-flight and auditor consult, after a second REPLAN or a stall: <workspace>/iter-<N>/preflight-2.md, <workspace>/consult-<topic>.md
+Second pre-flight and auditor consult, after a second pre-flight or a stall: <workspace>/iter-<N>/preflight-2.md, <workspace>/consult-<topic>.md
 History: <workspace>/progress.md (earlier rulings and outcomes) and <workspace>/iter-<K>/plan.md for earlier iterations
 
 1. Check every finding against the code. 2. Merge duplicates and link findings that repeat

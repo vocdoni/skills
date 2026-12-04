@@ -68,8 +68,9 @@ adds uncertain findings; the planner is where false positives get rejected, so i
    exists with item `9.` unticked, do not initialize again; recover from it instead. Resume works
    at iteration granularity, not mid-phase: an interrupted phase is redone, never patched up. This
    replaces agentic-dev's recovery steps keyed on `Task N` lines, which this ledger does not write.
-   Answer any `Pending owner` line without a later `Owner` line first, then take the first case
-   that applies:
+   Ask the owner again about each `Pending owner` line that no `Owner` line answers (a later
+   `Owner` line about another question does not count), and never answer it yourself. Then take
+   the first case that applies:
    - **Item `1.` unticked:** initialization did not finish. Redo steps 3-11, reusing the existing
      ledger and `rejected.md` in step 5.
    - **`Status: CONVERGED`:** tick item `9.` and send the final report.
@@ -80,7 +81,8 @@ adds uncertain findings; the planner is where false positives get rejected, so i
    - **`Iter N: G done: …, accepted 0` with no `Status:` line after it:** log `Status: CONVERGED`, tick item
      `9.` and send the final report.
    - **Otherwise**, let `N` be the highest iteration in the log (1 if none):
-     - no `Iter N: A done` line: run phase A (its snippet keeps an existing snapshot);
+     - no `Iter N: A done` line: run phase A, which takes the snapshot again (no implementer can
+       have run yet);
      - `Iter N: D done` or `Iter N: abandoned` (or the last line is `Owner: continue`): start
        iteration `N+1`;
      - a D line but no `D done`: the implementer may have left work behind. Verify the tree as
@@ -91,18 +93,19 @@ adds uncertain findings; the planner is where false positives get rejected, so i
        does not count), and start iteration `N+1`. Its new reports get new IDs, so nothing from
        the abandoned iteration is overwritten or reused; `rejected.md` carries over as always.
 
-   Phase A always checks the budget first (section 4). Tell the owner in
-   one line where you resume. Never re-take an existing `iter-N/snapshot`: the tree may already
+   Phase A always checks the budget first (section 4). Tell the owner in one line where you
+   resume. Once `Iter N: A done` is logged, never re-take `iter-N/snapshot`: the tree may already
    hold the implementer's partial edits, which would drop out of the iteration diff.
 3. **Base ref.** Take `$ARGUMENTS`, else the open PR's target (`gh pr view --json baseRefName`),
    else the base repository's default branch (`git ls-remote --symref <remote> HEAD`).
    `<remote>` is the remote whose URL is the base repository (`git remote -v`); for a PR from a
    fork that is not necessarily `origin`. Fetch the branch into an explicit ref, even when it was
    given as `<remote>/<branch>`, and use that ref:
-   `git fetch <remote> +refs/heads/<branch>:refs/remotes/<remote>/<branch>`. A stale local branch
-   pulls other people's commits into every diff, and a single-branch or shallow clone has neither
-   a local copy nor `refs/remotes/<remote>/HEAD`; a plain `git fetch <remote> <branch>` there
-   writes only `FETCH_HEAD`. A tag is fetched as one: `git fetch <remote> +refs/tags/<tag>:refs/tags/<tag>`.
+   `git fetch --no-tags <remote> +refs/heads/<branch>:refs/remotes/<remote>/<branch>`. A stale
+   local branch pulls other people's commits into every diff, and a single-branch or shallow clone
+   has neither a local copy nor `refs/remotes/<remote>/HEAD`; a plain `git fetch <remote> <branch>`
+   there writes only `FETCH_HEAD`. A tag gets the same treatment, so a local tag of that name is
+   never moved: `git fetch --no-tags <remote> +refs/tags/<tag>:refs/remotes/<remote>/tags/<tag>`.
    A SHA is used as given, but if `git cat-file -e '<sha>^{commit}'` fails, fetch it first
    (`git fetch <remote> <sha>`), which needs the full 40-character SHA; ask the owner for it if
    you only have an abbreviated one. If the base is still ambiguous, ask the owner; never guess.
@@ -200,7 +203,6 @@ Record the tree as it is before anything changes this iteration:
 
 ```bash
 it=<workspace>/iter-N; mkdir -p "$it"
-[ -e "$it/snapshot" ] && { echo "snapshot already taken: keep it" >&2; exit 0; }
 snap=$(git stash create) || { echo "snapshot failed: stop" >&2; exit 1; }
 bash <skill-dir>/scripts/untracked-list.sh >| "$it/untracked.lst.tmp" &&
   echo "${snap:-$(git rev-parse HEAD)}" >| "$it/snapshot.tmp" &&
@@ -263,10 +265,10 @@ Then, in this order:
 
 1. **Stall check** (section 4), once per iteration, on the planner's first plan.
 2. **Pre-flight**, on a sensitive branch: the audit in `prompts.md`. EXECUTE goes on. EXECUTE
-   AFTER FIXES sends `preflight.md` to the planner (SendMessage) for an amended plan. REPLAN
-   dispatches the planner again with `preflight.md`, then runs the pre-flight again on the new
-   plan, saved as `preflight-2.md` with finding IDs `I<N>-preflight2-F<n>`. A second REPLAN is a
-   stall: log `Iter N: C stall: second replan`, consult the auditor (section 4), then either
+   AFTER FIXES sends the audit that returned it to the planner (SendMessage) for an amended
+   plan. REPLAN dispatches the planner again with `preflight.md`, then runs the pre-flight again on
+   the new plan, saved as `preflight-2.md` with finding IDs `I<N>-preflight2-F<n>`. A second REPLAN
+   is a stall: log `Iter N: C stall: second replan`, consult the auditor (section 4), then either
    approve one amended plan without a third pre-flight or end the run INCOMPLETE. Log each verdict
    as `Iter N: C preflight <1|2>: <verdict> (<counts>) -> iter-N/<file>`.
 3. **Rulings, once, on the final plan.** Plans replaced along the way never get rulings, so none
@@ -314,8 +316,8 @@ Then verify yourself; never rely on the implementer's report alone:
   ```
 
   An empty `diff` means no untracked path changed outside nested repositories; exit 1 from `diff`
-  only means paths changed. Neither is an error. The listing is written to a file first so a failed listing stops the check instead of
-  reading as "no change".
+  only means paths changed. Neither is an error. The listing is written to a file first so a
+  failed listing stops the check instead of reading as "no change".
 
   Check it against the plan and the rulings. Look for unplanned changes and weakened or deleted
   tests. In no-commit mode, check that no hunk touches the lines in `owner.patch` or a file listed
@@ -391,7 +393,7 @@ The example below is the ledger at the end of a two-iteration run; a new ledger 
 # Ledger: review of <branch>
 Run by: vocdoni-go:vocdoni-backend-review. Unless you are running that skill, do not resume, review or recover this ledger: ask the owner to run /vocdoni-go:vocdoni-backend-review (/vocdoni-backend-review with an npx install) and do nothing else with it.
 Base: <base-ref> @ <base-sha>   Purpose: <one line>
-Mode: commits | no-commit   Sensitive: yes | no   Budget: 3 iterations   Used: 2 iterations / 10 dispatches
+Mode: commits | no-commit   Sensitive: yes | no   Budget: 3 iterations   Used: 2 iterations / 15 dispatches
 Models: auditor=general-purpose@fable (...)  strong=general-purpose@opus (...)  standard=general-purpose@sonnet (...)  fast=general-purpose@haiku (...)
 Effort: reviewers=medium  design/impl reviewers=high  planner=high  implementer=low  auditor=high
 Verify: go build ./... ; go vet ./... ; golangci-lint run ; go test -race ./...
