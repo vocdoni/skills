@@ -47,7 +47,9 @@ This is a **remote plugin**: the skill lives in the [vocdoni-integrator-sdk repo
 
 | Skill         | What it covers                                                                                          |
 | ------------- | ------------------------------------------------------------------------------------------------------- |
-| `davinci-sdk` | The [`@vocdoni/davinci-sdk`][davinci-sdk] facade — create a process, cast encrypted (ElGamal + zk-SNARK) votes, every census type (Merkle/dynamic/CSP/on-chain), ballot-mode configuration, lifecycle, and results — plus protocol grounding and runnable recipes. |
+| `davinci-sdk` | The [`@vocdoni/davinci-sdk`][davinci-sdk] 6.x facade on OP Mainnet: setup and `init()`, creating processes, key modes and the grace window, censuses and the uploader, voting and vote statuses, receipts, results, ballot modes and multi-node failover, with type-checked recipes. |
+
+This is a **remote plugin**: the skill lives in the [davinci-sdk repo][davinci-sdk] and is cloned (or pulled) on demand by the npx CLI — pass `--offline` to skip fetching and use the cached clone.
 
 ### 🗳️ `vocdoni-sdk` — legacy Vochain SDK
 
@@ -200,7 +202,7 @@ npx @vocdoni/skills install
 npx @vocdoni/skills install --plugin go
 npx @vocdoni/skills install --plugin sdk
 npx @vocdoni/skills install --plugin integrator-sdk   # remote plugin, cloned on demand
-npx @vocdoni/skills install --plugin davinci-sdk      # full name (no vocdoni- prefix)
+npx @vocdoni/skills install --plugin davinci-sdk      # remote plugin, cloned on demand; full name (no vocdoni- prefix)
 npx @vocdoni/skills install --plugin agentic-dev        # skill only; the SessionStart hook is Claude Code plugin-only
 npx @vocdoni/skills install --plugin ui-style           # 'ui-style' → 'vocdoni-ui-style'
 npx @vocdoni/skills install --plugin comments           # 'comments' → 'vocdoni-comments'; skill only, the hooks are Claude Code plugin-only
@@ -256,7 +258,7 @@ Updates apply to new sessions; in a running session, run `/reload-plugins`. Run 
 
 From inside a session you can do the same with `/plugin`: on the **Marketplaces** tab, select `vocdoni` and choose **Update marketplace** to update every plugin you installed from it, or **Enable auto-update** to have Claude Code update them in the background at the start of each session.
 
-A plugin only updates when its `version` changes, so an unreleased change on `main` does not reach installed users until the plugin is released (see [Releasing](./CONTRIBUTING.md#releasing)).
+A plugin only updates when its `version` changes, so an unreleased change on `main` does not reach installed users until the plugin is released (see [Releasing](./CONTRIBUTING.md#releasing)). `davinci-sdk` declares no version, so Claude Code follows the commits of [vocdoni/davinci-sdk][davinci-sdk] instead.
 
 #### A skill or hook is not loading
 
@@ -273,9 +275,9 @@ npx @vocdoni/skills@latest install --force                        # everything
 npx @vocdoni/skills@latest install --plugin agentic-dev --force   # one plugin
 ```
 
-Pin `@latest`, or npx may reuse an older cached copy of the CLI. Remote plugins such as `vocdoni-integrator-sdk` are re-fetched on every run unless you pass `--offline`.
+Pin `@latest`, or npx may reuse an older cached copy of the CLI. Remote plugins such as `vocdoni-integrator-sdk` and `davinci-sdk` are re-fetched on every run unless you pass `--offline`.
 
-Installed with `--symlink` from a checkout? `git pull` in that checkout is enough; the links already point at the updated files.
+Installed with `--symlink` from a checkout? `git pull` in that checkout is enough; the links already point at the updated files. Remote plugins are the exception: their links point into the CLI's cache (`~/.cache/vocdoni-skills/<name>/`), which `git pull` never touches, so re-run `install` (without `--offline`) to refresh it. And a `davinci-sdk` link into `plugins/davinci-sdk/` breaks once that directory is gone, so reinstall it from the checkout with `node bin/install.js install --plugin davinci-sdk --symlink --force`.
 
 ### Manual
 
@@ -295,8 +297,6 @@ Copy the skill directories again over the old ones, or `git pull` if you symlink
 │   ├── vocdoni-sdk/                    # legacy
 │   │   └── …
 │   ├── vocdoni-sequencer/
-│   │   └── …
-│   ├── davinci-sdk/
 │   │   └── …
 │   ├── vocdoni-internal-oauth/
 │   │   └── …
@@ -318,7 +318,7 @@ Copy the skill directories again over the old ones, or `git pull` if you symlink
 └── LICENSE                             # AGPL-3.0-or-later
 ```
 
-`vocdoni-integrator-sdk` has no directory here — it is a remote plugin whose `source` in `marketplace.json` points at [vocdoni/vocdoni-integrator-sdk][integrator-sdk].
+`vocdoni-integrator-sdk` and `davinci-sdk` have no directory here — both are remote plugins whose `source` in `marketplace.json` points at [vocdoni/vocdoni-integrator-sdk][integrator-sdk] and [vocdoni/davinci-sdk][davinci-sdk].
 
 ---
 

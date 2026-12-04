@@ -88,13 +88,15 @@
     },
     {
       "name": "davinci-sdk",
-      "source": "./plugins/davinci-sdk",
-      "description": "Reference for the Vocdoni Davinci SDK (@vocdoni/davinci-sdk): the high-level DavinciSDK facade for the zk-based voting protocol — create-process, encrypted (ElGamal + zk-SNARK) voting, every census type (Merkle/dynamic/CSP/on-chain), ballot-mode configuration, lifecycle, and results, with runnable recipes and protocol grounding.",
-      "version": "0.1.1",
+      "source": {
+        "source": "github",
+        "repo": "vocdoni/davinci-sdk"
+      },
+      "description": "Reference skill for the Vocdoni DAVINCI SDK (@vocdoni/davinci-sdk 6.x) on OP Mainnet: the DavinciSDK facade, createProcess, key modes and the grace window, censuses and the uploader, submitVote and vote statuses, receipts and results, with type-checked recipes.",
       "category": "sdk",
-      "tags": ["vocdoni", "davinci", "voting", "elections", "sdk", "zk", "homomorphic-encryption", "blockchain"],
-      "license": "AGPL-3.0-or-later",
-      "homepage": "https://github.com/vocdoni/skills"
+      "tags": ["vocdoni", "davinci", "voting", "elections", "sdk", "zk", "op-mainnet", "blockchain"],
+      "license": "AGPL-3.0-only",
+      "homepage": "https://github.com/vocdoni/davinci-sdk"
     },
     {
       "name": "vocdoni-integrator-sdk",
