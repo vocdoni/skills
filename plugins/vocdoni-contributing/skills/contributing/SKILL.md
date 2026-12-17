@@ -81,9 +81,9 @@ Keep issues under ~15 lines of markdown too, code blocks included. Open with the
 
 Each finding takes about three sentences: what's wrong, what it breaks, and the fix. Don't walk through every step of the reasoning or restate what the diff shows. Mark nits with "Nit:" and keep them shorter still. The review's summary body follows the same rule.
 
-Post a review you were asked to publish as a review, not as a plain comment, and mark it "Approve" or "Request changes" depending on its outcome (on GitLab: approve, or leave the blocking threads unresolved). Put each finding in its own inline comment on its line, never all in the body or one comment, so each is a thread; the body keeps the outcome and findings with no line. `gh pr review` can't post them; the reviews API can. Write a bare `@name` only for a real login you mean to notify.
+Post a review you were asked to publish as a review, not as a plain comment, and mark it "Approve" or "Request changes" by its outcome (on GitLab: approve, or leave the blocking threads unresolved). Put each finding in its own inline comment, never all in one comment, so each is a thread; the body keeps the outcome and findings outside the diff. Post with the reviews API: `gh pr review` can't. Write a bare `@name` only for a real login you mean to notify.
 
-When you answer review comments on your own PR, close each thread you handled: reply in it with the fix (the commit, or one line on what changed) or with why you are not making the change, then resolve it. Resolve it either way, so the user doesn't have to. Leave threads you didn't handle open, and never resolve threads on a PR you are reviewing. These thread replies skip the introduction line. On GitHub, resolving takes the GraphQL API:
+When you answer review comments on your own PR, close each thread you handled: reply in it with the fix (the commit, or one line on what changed) or with why you are not making the change, then resolve it. Resolve it either way, so the user doesn't have to. Leave threads you didn't handle open, and never resolve threads on a PR you are reviewing. These replies and a review's inline comments skip the introduction line. On GitHub, resolving takes the GraphQL API:
 
 ```sh
 # unresolved threads on PR N, with their IDs
