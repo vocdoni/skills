@@ -1,5 +1,13 @@
 # @vocdoni/skills
 
+## 0.8.0
+
+### Minor Changes
+
+- [#108](https://github.com/vocdoni/skills/pull/108) [`f9b1b29`](https://github.com/vocdoni/skills/commit/f9b1b29033d2f1ad140d1cf4c6d0cc75efc3d487) Thanks [@altergui](https://github.com/altergui)! - `vocdoni-contributing` 0.8.0: a new "A blocked merge" rule makes the agent read the base branch rules whole and query approvals, checks and unresolved review threads again before changing the branch of a BLOCKED PR, since `gh pr merge` does not say why; the stacking paragraphs and the issue search are trimmed so the injected rules stay under the hook's 10,000-character cap.
+
+- [#106](https://github.com/vocdoni/skills/pull/106) [`cfb30a8`](https://github.com/vocdoni/skills/commit/cfb30a8cde056fb256d7d6cdfab8005e21b8d637) Thanks [@elboletaire](https://github.com/elboletaire)! - `vocdoni-contributing` 0.8.0: a review puts each finding inline, as its own comment on the line it is about, instead of gathering them in the summary body or a single comment. The skill notes that `gh pr review` cannot add inline comments and points to the reviews API.
+
 ## 0.7.0
 
 ### Minor Changes
