@@ -7,22 +7,35 @@ The commands the [contributing rules](SKILL.md) name. Replace the uppercase plac
 Pick the method as [Merging](SKILL.md#merging) says, then:
 
 ```sh
-gh pr merge N --squash --subject "<PR title> (#N)"   # without --subject, a single-commit PR lands under its commit's title
+gh pr merge N --squash --subject "$(gh pr view N --json title -q .title) (#N)"   # without --subject, a single-commit PR lands under its commit's title
 gh pr merge N --rebase
 gh pr merge N --merge                                # a PR between long-lived branches
 glab mr merge N --squash                             # GitLab squashes under the MR title by default
 glab mr merge N --rebase
 ```
 
-Before a rebase-merge, fold each fix-up into the commit it fixes, without an editor, then push:
+Check what the repository allows first: `gh repo view --json squashMergeAllowed,rebaseMergeAllowed,mergeCommitAllowed`, and `gh api repos/O/R/rules/branches/BASE` for linear history, merge queues and whether a push dismisses approvals.
+
+Before a rebase-merge, fold each fix-up into the commit it fixes, whatever its subject. Write the rebase todo yourself, each fix-up as `fixup` right after the commit it fixes, and hand it to git in place of an editor:
 
 ```sh
-git commit --fixup=<sha>                             # or reword an existing fix-up as "fixup! <subject>"
-GIT_SEQUENCE_EDITOR=: git rebase -i --autosquash origin/BASE
+git fetch origin
+old=$(git rev-parse HEAD)
+git log --reverse --format='pick %h %s' origin/BASE..HEAD   # the commits, oldest first
+cat >| todo.txt <<'EOF'
+pick 1a2b3c4 feat(api): add the endpoint
+fixup 9f8e7d6 fix: address review
+pick 5d6e7f8 feat(ui): call the endpoint
+EOF
+GIT_SEQUENCE_EDITOR="cp $PWD/todo.txt" git rebase -i origin/BASE
+rm todo.txt
+git diff --quiet "$old" HEAD && git log --oneline origin/BASE..HEAD   # same tree, only the steps left
 git push --force-with-lease
 ```
 
-`gh stack merge` takes `--squash`, `--rebase` or `--merge` but no subject: in a repository whose squash title setting is GitHub's default, a single-commit PR in the stack lands under its commit's title, so keep that commit's subject conventional too.
+In a stack, run `gh stack rebase` and `gh stack submit` after folding a lower PR.
+
+`gh stack merge` takes one of `--squash`, `--rebase` or `--merge` for the whole stack, and without one reuses the last method you used, so always name it. It takes no subject: in a repository whose squash title setting is GitHub's default, a single-commit PR in the stack lands under its commit's title, so keep that commit's subject conventional too.
 
 ## Link an issue to a PR
 
@@ -39,12 +52,13 @@ gh stack init --base develop 58-1-api     # first branch, on the base branch
 gh stack add 58-2-ui                      # each next branch, on top of the last
 gh stack submit                           # push all, open or retarget the PRs, link them as a stack
 gh stack rebase                           # after fixing a lower PR, cascade the change up
-gh stack merge --squash                   # once the whole stack is approved
+gh stack merge --METHOD                   # once the whole stack is approved: --squash, --rebase or --merge, as Merging picks
 ```
 
-Without the extension, after squash-merging the bottom PR, move the next branch off the commits that were squashed:
+Without the extension, after the bottom PR is squash-merged or rebase-merged with folded fix-ups, move the next branch off the commits it no longer matches:
 
 ```sh
+git fetch origin
 git rebase --onto origin/BASE <old tip of the merged branch> <next branch>
 ```
 

@@ -34,10 +34,10 @@ Keep descriptions under ~15 lines of markdown, code blocks included: what change
 
 ## Merging
 
-When you merge, read the PR's commits first and pick the method, then say which and why in one line:
+When you merge, read the PR's commits first and pick the method, among those the repository allows (its merge settings and base branch rules; a merge queue applies its own), then say which and why in one line:
 
 - **Squash**, the default, when the commits are one change plus its fix-ups. The PR lands as one commit, so title the PR as a conventional commit and pass that title as the subject.
-- **Rebase-merge** when the commits are separate steps worth keeping in the history, each a self-contained conventional commit. Fold the fix-ups into the commits they fix first: a fix-up never lands on the base branch.
+- **Rebase-merge** when the commits are separate steps worth keeping in the history, each a self-contained conventional commit. Fold the fix-ups into the commits they fix first: a fix-up never lands on the base branch. Folding pushes a rewritten branch, so where the base rules dismiss approvals on push, ask the user or squash instead.
 - **Merge commit** for a PR between long-lived branches (`main` into `stage`), which squash or rebase would leave diverged.
 
 Commit on the branch as often as helps the review. A change too big to review as one PR becomes a stack (below). The commands are in [commands.md](commands.md#merge-a-pr).
@@ -48,9 +48,9 @@ A BLOCKED PR doesn't say why. Before changing the branch, read the base branch r
 
 ## Several PRs: stack them
 
-When an issue takes several PRs in one repository, stack them: the first PR targets the base branch (`main`, `develop`) and each later one targets the branch of the PR before it. Don't open them all against the base branch: they repeat each other's changes and every merge forces a rebase of the rest. Keep each PR to one reviewable step and link each to the stack's issue. The issue closes with the first PR that reaches the default branch, so merge the stack in one go (`gh stack merge` on its top PR, each PR by the method [Merging](#merging) picks); merging bottom up instead, link only the top PR.
+When an issue takes several PRs in one repository, stack them: the first PR targets the base branch (`main`, `develop`) and each later one targets the branch of the PR before it. Don't open them all against the base branch: they repeat each other's changes and every merge forces a rebase of the rest. Keep each PR to one reviewable step and link each to the stack's issue. The issue closes with the first PR that reaches the default branch, so merge the stack in one go (`gh stack merge` on its top PR), naming one method for the whole stack: squash unless every PR's commits are steps worth keeping (see [Merging](#merging)). A stack that needs different methods merges bottom up with `gh pr merge` instead; then link only the top PR.
 
-On GitHub, manage the stack with the `gh stack` extension (`gh extension install github/gh-stack`) rather than chaining bases by hand; the commands are in [commands.md](commands.md#stack-prs). `gh stack merge` merges every PR up to the one you pick in one all-or-nothing operation. To turn branches already open against the base branch into a stack, `gh stack init --base <base> <branch>...` adopts them bottom to top; then `gh stack rebase` and `gh stack submit`. Without the extension, or on GitLab, set each PR's base to the previous branch (`gh pr create --base <prev>`, `glab mr create --target-branch <prev>`) and merge from the bottom up, rebasing the rest after each merge (after a squash, with `--onto`, as in commands.md).
+On GitHub, manage the stack with the `gh stack` extension (`gh extension install github/gh-stack`) rather than chaining bases by hand; the commands are in [commands.md](commands.md#stack-prs). `gh stack merge` merges every PR up to the one you pick in one all-or-nothing operation. To turn branches already open against the base branch into a stack, `gh stack init --base <base> <branch>...` adopts them bottom to top; then `gh stack rebase` and `gh stack submit`. Without the extension, or on GitLab, set each PR's base to the previous branch (`gh pr create --base <prev>`, `glab mr create --target-branch <prev>`) and merge from the bottom up, rebasing the rest after each merge (after a squash or a folded rebase-merge, with `--onto`, as in commands.md).
 
 ## Epics: wire the issues
 
