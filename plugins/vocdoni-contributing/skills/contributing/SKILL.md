@@ -68,7 +68,7 @@ An epic tracks one change across several PRs, often in several repositories. The
 
 - **One sub-issue per repository (its PR or stack), opened there and attached directly to the epic.** The epic's progress counts only direct children, so don't nest sub-epics. A follow-up joins the epic, directly, only when the epic isn't done without it.
 - **Each PR closes its repository's sub-issue,** linked as in [Track the work in an issue](#track-the-work-in-an-issue).
-- **Label the epic, its sub-issues and their PRs `epic-<slug>`,** so a PR list filters by epic. Labels are per repository: create it, same name and color, in each one the epic touches; each epic gets its own color.
+- **Label the epic, its sub-issues and their PRs `epic-<slug>`,** so a PR list filters by epic. Labels are per repository: create it, same name and color, in each one the epic touches, and give each epic its own color.
 - **Mark "blocked by" only for a real dependency:** a piece that cannot be finished until another is merged or released (pinning a new proto version, adopting an SDK major). The order of releases towards production is not a blocker; say it in the epic body.
 - **A project board doesn't inherit sub-issues.** Add the epic; add a sub-issue only when that board needs it as its own card.
 
@@ -87,11 +87,11 @@ Keep issues under ~15 lines, code blocks included. Open with the problem in a se
 
 ## Reviews
 
-Each finding takes about three sentences: what's wrong, what it breaks, and the fix. Don't walk through the reasoning or restate the diff. Mark nits with "Nit:" and keep them shorter still. The review's summary body follows the same rule.
+Each finding takes about three sentences: what's wrong, what it breaks, and the fix. Don't walk through every step of the reasoning or restate the diff. Mark nits with "Nit:" and keep them shorter still. The review's summary body follows the same rule.
 
 Post a review you were asked to publish as a review, not as a plain comment, and mark it "Approve" or "Request changes" by its outcome (on GitLab: approve, or leave the blocking threads unresolved). Put each finding in its own inline comment, so each is a thread; the body keeps the outcome and findings outside the diff. Post with the reviews API: `gh pr review` can't. Write a bare `@name` only for a real login you mean to notify.
 
-When you answer review comments on your own PR, close each thread you handled: reply in it with the fix (the commit, or one line on what changed) or why you are not making it, then resolve it. Leave threads you didn't handle open, and never resolve threads on a PR you are reviewing. These replies and a review's inline comments skip the introduction line. On GitHub, resolving takes the GraphQL API:
+When you answer review comments on your own PR, close each thread you handled: reply in it with the fix (the commit, or one line on what changed) or why you are not making the change, then resolve it. Leave threads you didn't handle open, and never resolve threads on a PR you are reviewing. These replies and a review's inline comments skip the introduction line. On GitHub, resolving takes the GraphQL API:
 
 ```sh
 # unresolved threads on PR N, with their IDs
