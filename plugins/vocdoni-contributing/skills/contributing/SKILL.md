@@ -5,7 +5,7 @@ description: Use whenever starting work on a change in a repository, or writing 
 
 # Contributing
 
-These rules cover the issue that tracks your work and everything you write on the git host for the user: pull or merge request descriptions, issues, reviews, review comments and commits.
+These rules cover the issue that tracks your work and everything you write on the git host, commits included.
 
 ## Introduce yourself
 
@@ -32,7 +32,7 @@ gh api graphql -F issue=I_xxx -F pr=PR_xxx -f query='
   mutation($issue:ID!,$pr:ID!){addCloseIssueReferences(input:{issueId:$issue,pullRequestIds:[$pr]}){issue{number}}}'
 ```
 
-Each PR, or stack of PRs, closes the issue it tracks, plus any others it resolves along the way. A follow-up gets its own issue with no parent, even while the original is still open: a sub-issue is a piece its parent needs to be done, not something its work turned up. Work across repositories becomes an epic (see [Epics: wire the issues](#epics-wire-the-issues)). Questions, reviews and other work that changes nothing need no issue. If the repository has issues disabled, or you cannot search or create them, say so and carry on without one.
+Each PR, or stack of PRs, closes the issue it tracks, plus any others it resolves. A follow-up gets its own issue with no parent, even while the original is still open: a sub-issue is a piece its parent needs to be done, not something its work turned up. Work across repositories becomes an epic (see [Epics: wire the issues](#epics-wire-the-issues)). Questions, reviews and other work that changes nothing need no issue. If the repository has issues disabled, or you cannot search or create them, say so and carry on without one.
 
 ## Pull requests
 
@@ -49,11 +49,11 @@ When an issue takes several PRs in one repository, stack them: the first PR targ
 On GitHub, manage the stack with the `gh stack` extension (`gh extension install github/gh-stack`) rather than chaining bases by hand:
 
 ```sh
-gh stack init --base develop 58-1-api     # first branch, on the base branch
-gh stack add 58-2-ui                      # each next branch, on top of the last
-gh stack submit                           # push all, open or retarget the PRs, link them as a stack
-gh stack rebase                           # after fixing a lower PR, cascade the change up
-gh stack merge --squash                   # once the whole stack is approved
+gh stack init --base develop 58-1-api  # first branch, on the base branch
+gh stack add 58-2-ui  # each next branch, on top of the last
+gh stack submit  # push all, open or retarget the PRs as a stack
+gh stack rebase  # cascade a lower PR's fix up
+gh stack merge --squash  # once the whole stack is approved
 ```
 
 `gh stack merge` merges every PR up to the one you pick in one all-or-nothing operation. To turn branches already open against the base branch into a stack, `gh stack init --base <base> <branch>...` adopts them bottom to top; then `gh stack rebase` and `gh stack submit`. Without the extension, or on GitLab, set each PR's base to the previous branch (`gh pr create --base <prev>`, `glab mr create --target-branch <prev>`) and merge from the bottom up, rebasing the rest after each merge.
@@ -64,7 +64,7 @@ An epic tracks one change across several PRs, often in several repositories. The
 
 - **One sub-issue per repository (its PR or stack), opened there and attached directly to the epic.** The epic's progress counts only direct children, so don't nest sub-epics. A follow-up joins the epic, directly, only when the epic isn't done without it.
 - **Each PR closes its repository's sub-issue,** linked as in [Track the work in an issue](#track-the-work-in-an-issue).
-- **Label the epic, its sub-issues and their PRs `epic-<slug>`,** so a PR list filters by epic. Labels are per repository: create the same name and color in each repository the epic touches, and give each epic its own color.
+- **Label the epic, its sub-issues and their PRs `epic-<slug>`,** so a PR list filters by epic. Labels are per repository: create the same name and color in each one the epic touches; give each epic its own color.
 - **Mark "blocked by" only for a real dependency:** a piece that cannot be finished until another is merged or released (pinning a new proto version, adopting an SDK major). The order of releases towards production is not a blocker; say it in the epic body.
 - **A project board doesn't inherit sub-issues.** Add the epic; add a sub-issue only when that board needs it as its own card.
 
@@ -79,7 +79,7 @@ On GitLab, attach child issues to the epic and use linked items marked "blocks" 
 
 ## Issues
 
-Keep issues under ~15 lines of markdown too, code blocks included. Open with the problem in a sentence or two. For a bug, add what happens, what should happen and the shortest way to reproduce it. For a feature, add why it's needed and what "done" looks like. Then add pointers to the relevant code, PRs or issues, and a proposed approach if there's one. Quote only the log lines that matter, label guesses as guesses, and skip anything the title already says.
+Keep issues under ~15 lines too, code blocks included. Open with the problem in a sentence or two. For a bug, add what happens, what should happen and the shortest way to reproduce it. For a feature, add why it's needed and what "done" looks like. Then add pointers to the relevant code, PRs or issues, and a proposed approach if there's one. Quote only the log lines that matter, label guesses as guesses, and skip anything the title already says.
 
 ## Reviews
 
@@ -102,4 +102,6 @@ gh api graphql -F id=PRRT_xxx -f query='
   mutation($id:ID!){resolveReviewThread(input:{threadId:$id}){thread{isResolved}}}'
 ```
 
-On GitLab, reply with `glab api -X POST "projects/:id/merge_requests/N/discussions/<discussion_id>/notes" -f body='...'`, then resolve with `glab api -X PUT "projects/:id/merge_requests/N/discussions/<discussion_id>?resolved=true"`.
+On GitLab, with `D=projects/:id/merge_requests/N/discussions/<discussion_id>`, reply with `glab api -X POST "$D/notes" -f body='...'`, then resolve with `glab api -X PUT "$D?resolved=true"`.
+
+After pushing review fixes, re-request a review from each reviewer you addressed, so the PR is back in their queue: `gh pr edit N --add-reviewer <login>`, or on GitLab `glab mr note N -m '/request_review @<login>'`. Skip this if the user asks you to hold off, or for a bot that reruns on every push.
