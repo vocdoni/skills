@@ -1,7 +1,7 @@
 {
   "name": "vocdoni-contributing",
-  "version": "0.8.0",
-  "description": "Vocdoni's rules for what the agent writes on the git host: tying each change to an issue (found, or opened before the PR), one issue per PR or stack, stacking PRs with gh stack, wiring an epic with one sub-issue per repository, epic labels and blocked-by links, who it introduces itself as, length and structure for PR/MR descriptions, issues, reviews and commits, how to check every merge requirement before acting on a blocked PR, how to post a review as a review with one inline comment per finding, and how to reply to and resolve the review threads it addresses. SessionStart and SubagentStart hooks inject the same rules into every Claude Code session and subagent, so they apply even when a PR is one step of a larger task.",
+  "version": "0.9.0",
+  "description": "Vocdoni's rules for what the agent writes on the git host: tying each change to an issue (found, or opened before the PR), one issue per PR or stack, squash-merging each PR into one conventional commit and stacking PRs with gh stack when a change needs several, wiring an epic with one sub-issue per repository, epic labels and blocked-by links, who it introduces itself as, length and structure for PR/MR descriptions, issues, reviews and commits, how to check every merge requirement before acting on a blocked PR, how to post a review as a review with one inline comment per finding, and how to reply to and resolve the review threads it addresses. SessionStart and SubagentStart hooks inject the same rules into every Claude Code session and subagent, so they apply even when a PR is one step of a larger task.",
   "author": {
     "name": "Vocdoni",
     "url": "https://vocdoni.io"

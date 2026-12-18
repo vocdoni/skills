@@ -36,7 +36,7 @@ json_escape() {
 }
 
 if [ "$event" = SubagentStart ]; then
-  msg="The vocdoni-contributing plugin is installed. Follow these rules for every commit message and anything you write to the git host. Finding or opening the tracking issue, opening the PR and wiring them belong to the session that delegated to you: skip those steps unless your task asks for them.
+  msg="The vocdoni-contributing plugin is installed. Follow these rules for every commit message and anything you write to the git host. The tracking issue, the PR and merging belong to the session that delegated to you: skip them unless your task asks for them.
 
 $body"
 else
