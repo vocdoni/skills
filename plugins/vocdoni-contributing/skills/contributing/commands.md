@@ -27,8 +27,9 @@ git log --reverse --format='pick %h %s' origin/BASE..HEAD   # oldest first
 Then write the rebase todo yourself, each fix-up as `fixup` right after the commit it fixes, and hand it to git in place of an editor. `--keep-base` leaves the base where it is, so the tree must come out identical:
 
 ```sh
-lease=$(git rev-parse origin/BRANCH); old=$(git rev-parse HEAD); todo=$(mktemp)
-cat >| "$todo" <<'EOF'
+git merge-base --is-ancestor origin/BRANCH HEAD &&   # stops here if someone else pushed to the PR branch
+lease=$(git rev-parse origin/BRANCH) && old=$(git rev-parse HEAD) && todo=$(mktemp) &&
+cat >| "$todo" <<'EOF' &&
 pick 1a2b3c4 feat(api): add the endpoint
 fixup 9f8e7d6 fix: address review
 pick 5d6e7f8 feat(ui): call the endpoint
