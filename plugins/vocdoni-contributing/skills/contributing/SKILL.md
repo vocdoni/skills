@@ -32,7 +32,7 @@ gh api graphql -F issue=I_xxx -F pr=PR_xxx -f query='
   mutation($issue:ID!,$pr:ID!){addCloseIssueReferences(input:{issueId:$issue,pullRequestIds:[$pr]}){issue{number}}}'
 ```
 
-Each PR, or stack of PRs, closes the issue it tracks, plus any others it resolves. A follow-up gets its own issue with no parent, even while the original is still open: a sub-issue is a piece its parent needs to be done, not something its work turned up. Work across repositories becomes an epic (see [Epics: wire the issues](#epics-wire-the-issues)). Questions, reviews and other work that changes nothing need no issue. If the repository has issues disabled, or you cannot search or create them, say so and carry on without one.
+Each PR or stack closes the issue it tracks, plus any others it resolves. A follow-up gets its own issue with no parent, even while the original is still open: a sub-issue is a piece its parent needs to be done, not something its work turned up. Work across repositories becomes an epic (see [Epics: wire the issues](#epics-wire-the-issues)). Questions, reviews and other work that changes nothing need no issue. If the repository has issues disabled, or you cannot search or create them, say so and carry on without one.
 
 ## Pull requests
 
@@ -60,7 +60,7 @@ gh stack merge --squash  # once the whole stack is approved
 
 ## Epics: wire the issues
 
-An epic tracks one change across several PRs, often in several repositories. The host counts only what is wired, never what its body links:
+An epic tracks one change across several PRs, often across repositories. The host counts only what is wired, never what its body links:
 
 - **One sub-issue per repository (its PR or stack), opened there and attached directly to the epic.** The epic's progress counts only direct children, so don't nest sub-epics. A follow-up joins the epic, directly, only when the epic isn't done without it.
 - **Each PR closes its repository's sub-issue,** linked as in [Track the work in an issue](#track-the-work-in-an-issue).
@@ -79,11 +79,11 @@ On GitLab, attach child issues to the epic and use linked items marked "blocks" 
 
 ## Issues
 
-Keep issues under ~15 lines too, code blocks included. Open with the problem in a sentence or two. For a bug, add what happens, what should happen and the shortest way to reproduce it. For a feature, add why it's needed and what "done" looks like. Then add pointers to the relevant code, PRs or issues, and a proposed approach if there's one. Quote only the log lines that matter, label guesses as guesses, and skip anything the title already says.
+Keep issues under ~15 lines too, code blocks included. Open with the problem in a sentence or two. For a bug, add what happens, what should happen and the shortest way to reproduce it. For a feature, add why it's needed and what "done" looks like. Then point to the relevant code, PRs or issues, and propose an approach if you have one. Quote only the log lines that matter, label guesses as guesses, and skip anything the title already says.
 
 ## Reviews
 
-Each finding takes about three sentences: what's wrong, what it breaks, and the fix. Don't walk through every step of the reasoning or restate what the diff shows. Mark nits with "Nit:" and keep them shorter still. The review's summary body follows the same rule.
+Each finding takes about three sentences: what's wrong, what it breaks, and the fix. Don't walk through every reasoning step or restate the diff. Mark nits with "Nit:" and keep them shorter still. The review's summary body follows the same rule.
 
 Post a review you were asked to publish as a review, not as a plain comment, and mark it "Approve" or "Request changes" by its outcome (on GitLab: approve, or leave the blocking threads unresolved). Put each finding in its own inline comment, so each is a thread; the body keeps the outcome and findings outside the diff. Post with the reviews API: `gh pr review` can't. Write a bare `@name` only for a real login you mean to notify.
 
@@ -104,4 +104,4 @@ gh api graphql -F id=PRRT_xxx -f query='
 
 On GitLab, reply with `glab api -X POST "projects/:id/merge_requests/N/discussions/<id>/notes" -f body='...'`, then resolve with `glab api -X PUT "projects/:id/merge_requests/N/discussions/<id>?resolved=true"`.
 
-After pushing review fixes, re-request a review from each reviewer you addressed, so the PR is back in their queue: `gh pr edit N --add-reviewer <login>`, or on GitLab `glab mr note create N -m '/request_review @<login>'`. Skip this if the user asks you to hold off, or for a bot that reruns on every push.
+After pushing review fixes, re-request review from each reviewer you addressed, so the PR is back in their queue: `gh pr edit N --add-reviewer <login>`, or on GitLab `glab api -X POST "projects/:id/merge_requests/N/notes" -f body='/request_review @<login>'`. Skip this if the user asks you to hold off, or for a bot that reruns on every push.
