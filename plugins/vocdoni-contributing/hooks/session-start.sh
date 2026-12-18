@@ -2,7 +2,7 @@
 # SessionStart and SubagentStart hook for vocdoni-contributing.
 #
 # Injects the contributing skill body (SKILL.md, frontmatter dropped) into every session and subagent, so
-# rules for tracking work in an issue, PR/MR descriptions, issues, reviews and commits apply even as one step
+# rules for tracking work in an issue, PR/MR descriptions, merging, issues, reviews and commits apply even as one step
 # of a task and the skill's description never matches. Reads the body from SKILL.md so there is one source of truth.
 #
 # Prints hookSpecificOutput JSON on stdout. Reads no input, writes nothing on error, never blocks, always exits 0.
@@ -36,7 +36,7 @@ json_escape() {
 }
 
 if [ "$event" = SubagentStart ]; then
-  msg="The vocdoni-contributing plugin is installed. Follow these rules for every commit message and anything you write to the git host. The tracking issue, the PR and merging belong to the session that delegated to you: skip them unless your task asks for them.
+  msg="The vocdoni-contributing plugin is installed. Follow these rules for commits and anything you write to the git host. Finding or opening the tracking issue, opening the PR and merging belong to the session that delegated to you: skip them unless your task asks for them.
 
 $body"
 else
