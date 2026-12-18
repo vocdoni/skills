@@ -1,11 +1,11 @@
 ---
 name: contributing
-description: Use whenever starting work on a change in a repository, merging a pull request, or writing or posting a pull request or merge request description, an issue, a code review, a review comment or a commit message, or answering review comments on a pull request, on GitHub, GitLab or any other git host, through gh, glab or the web, including as one step of a larger task, and when an issue needs several pull requests or spans repositories. Sets how to tie the work to an issue (find one, or open one before the PR), how to squash-merge a PR and when to stack PRs with gh stack, how to wire an epic (one sub-issue per repository, PRs linked to their issue through the API, epic labels on issues and PRs, blocked-by for real dependencies), how to introduce yourself and say whether the user asked for or reviewed the post, length limits and structure for PRs, issues and reviews, how to post a review with one inline comment per finding, and how to reply to and resolve the review threads you address.
+description: Use whenever starting work on a change in a repository, merging a pull request, or writing or posting a pull request or merge request description, an issue, a code review, a review comment or a commit message, or answering review comments on a pull request, on GitHub, GitLab or any other git host, through gh, glab or the web, including as one step of a larger task, and when an issue needs several pull requests or spans repositories. Sets how to tie the work to an issue (find one, or open one before the PR), how to pick a PR's merge method, how to stack an issue's PRs with gh stack, how to wire an epic (one sub-issue per repository, PRs linked to their issue through the API, epic labels on issues and PRs, blocked-by for real dependencies), how to introduce yourself and say whether the user asked for or reviewed the post, length limits and structure for PRs, issues and reviews, how to post a review with one inline comment per finding, and how to reply to and resolve the review threads you address.
 ---
 
 # Contributing
 
-These rules cover the issue that tracks your work and everything you write or merge on the git host for the user, commits included.
+These rules cover the issue that tracks your work and everything you write on the git host for the user: pull or merge request descriptions, issues, reviews, review comments and commits.
 
 ## Introduce yourself
 
@@ -24,23 +24,23 @@ Don't add a `Co-authored-by` trailer for yourself to commits. The person running
 
 Every change that ends in a PR links to an issue, so the work can be found later and isn't done twice. When you start, look for one that already covers it: the issue the user named, one linked from the branch (a host development link, or a name like `58-fix-x`) or from its open PR, else a search of the repository's issues, closed ones included (`gh issue list --state all --search "<keywords>"`). Reopen a fitting issue that was completed if the problem is back; if it was closed as not planned, tell the user before going on. If none fits, open one following the rules below just before you open the PR. When the work will not end in a PR, ask the user before opening an issue.
 
-Link the issue from the PR description with `Closes #N` and, on GitHub, also through the API, which links it whatever the PR's base (the keyword alone links only PRs against the default branch). Either way the issue closes only when a linked PR merges into the default branch; a PR merged elsewhere leaves it open, so close it by hand:
-
-```sh
-# node IDs: gh issue view N --json id -q .id ; gh pr view P --json id -q .id
-gh api graphql -F issue=I_xxx -F pr=PR_xxx -f query='
-mutation($issue:ID!,$pr:ID!){addCloseIssueReferences(input:{issueId:$issue,pullRequestIds:[$pr]}){issue{number}}}'
-```
+Link the issue from the PR description with `Closes #N` and, on GitHub, also through the API, which links it whatever the PR's base (the keyword alone links only PRs against the default branch). Either way the issue closes only when a linked PR merges into the default branch; a PR merged elsewhere leaves it open, so close it by hand. The API call is in [commands.md](commands.md#link-an-issue-to-a-pr).
 
 Each PR, or stack of PRs, closes the issue it tracks, plus any others it resolves along the way. A follow-up gets its own issue with no parent, even while the original is still open: a sub-issue is a piece its parent needs to be done, not something its work turned up. Work across repositories becomes an epic (see [Epics: wire the issues](#epics-wire-the-issues)). Questions, reviews and other work that changes nothing need no issue. If the repository has issues disabled, or you cannot search or create them, say so and carry on without one.
 
 ## Pull requests
 
-Keep descriptions under ~15 lines, code blocks included: what changed and why, any non-obvious decisions, how it was tested, and **one** usage example if the change has a user-facing surface. Skip anything the diff or README already says.
+Keep descriptions under ~15 lines of markdown, code blocks included: what changed and why, any non-obvious decisions, how it was tested, and **one** usage example if the change has a user-facing surface. Skip anything the diff or README already says.
 
 ## Merging
 
-Squash-merge unless the repository forbids it, with the PR title as the subject (`gh pr merge --squash --subject "<title> (#N)"`, `glab mr merge --squash`), so title PRs and commits as conventional commits. Commit as often as helps the review; a change that needs several commits in the history is several PRs, stacked. Promotions between long-lived branches (`main` into `stage`) take a merge commit.
+When you merge, read the PR's commits first and pick the method, then say which and why in one line:
+
+- **Squash**, the default, when the commits are one change plus its fix-ups. The PR lands as one commit, so title the PR as a conventional commit and pass that title as the subject.
+- **Rebase-merge** when the commits are separate steps worth keeping in the history, each a self-contained conventional commit. Fold the fix-ups into the commits they fix first: a fix-up never lands on the base branch.
+- **Merge commit** for a PR between long-lived branches (`main` into `stage`), which squash or rebase would leave diverged.
+
+Commit on the branch as often as helps the review. A change too big to review as one PR becomes a stack (below). The commands are in [commands.md](commands.md#merge-a-pr).
 
 ## A blocked merge
 
@@ -48,19 +48,9 @@ A BLOCKED PR doesn't say why. Before changing the branch, read the base branch r
 
 ## Several PRs: stack them
 
-When an issue takes several PRs in one repository, stack them: the first PR targets the base branch (`main`, `develop`) and each later one targets the branch of the PR before it. Don't open them all against the base: they repeat each other's changes and each merge forces a rebase of the rest. Keep each PR one reviewable step, linked to the stack's issue. The issue closes with the first PR that reaches the default branch, so merge the stack in one go (`gh stack merge --squash` on its top PR); merging bottom up instead, link only the top PR.
+When an issue takes several PRs in one repository, stack them: the first PR targets the base branch (`main`, `develop`) and each later one targets the branch of the PR before it. Don't open them all against the base branch: they repeat each other's changes and every merge forces a rebase of the rest. Keep each PR to one reviewable step and link each to the stack's issue. The issue closes with the first PR that reaches the default branch, so merge the stack in one go (`gh stack merge` on its top PR, each PR by the method [Merging](#merging) picks); merging bottom up instead, link only the top PR.
 
-On GitHub, use the `gh stack` extension (`gh extension install github/gh-stack`):
-
-```sh
-gh stack init --base develop 58-1-api  # first branch
-gh stack add 58-2-ui  # next branch, on top
-gh stack submit  # push all, open or retarget the PRs as a stack
-gh stack rebase  # cascade a lower PR's fix up
-gh stack merge --squash  # once the whole stack is approved
-```
-
-`gh stack merge` merges every PR up to the one you pick, all or nothing. `gh stack init --base <base> <branch>...` adopts branches already open against the base, bottom to top; then `gh stack rebase` and `gh stack submit`. Without the extension, or on GitLab, set each PR's base to the previous branch (`gh pr create --base <prev>`, `glab mr create --target-branch <prev>`) and merge from the bottom up, rebasing the rest with `git rebase --onto` after each merge.
+On GitHub, manage the stack with the `gh stack` extension (`gh extension install github/gh-stack`) rather than chaining bases by hand; the commands are in [commands.md](commands.md#stack-prs). `gh stack merge` merges every PR up to the one you pick in one all-or-nothing operation. To turn branches already open against the base branch into a stack, `gh stack init --base <base> <branch>...` adopts them bottom to top; then `gh stack rebase` and `gh stack submit`. Without the extension, or on GitLab, set each PR's base to the previous branch (`gh pr create --base <prev>`, `glab mr create --target-branch <prev>`) and merge from the bottom up, rebasing the rest after each merge (after a squash, with `--onto`, as in commands.md).
 
 ## Epics: wire the issues
 
@@ -68,42 +58,22 @@ An epic tracks one change across several PRs, often in several repositories. The
 
 - **One sub-issue per repository (its PR or stack), opened there and attached directly to the epic.** The epic's progress counts only direct children, so don't nest sub-epics. A follow-up joins the epic, directly, only when the epic isn't done without it.
 - **Each PR closes its repository's sub-issue,** linked as in [Track the work in an issue](#track-the-work-in-an-issue).
-- **Label the epic, its sub-issues and their PRs `epic-<slug>`,** so a PR list filters by epic. Labels are per repository: create it, same name and color, in each one the epic touches, and give each epic its own color.
+- **Label the epic, its sub-issues and their PRs `epic-<slug>`,** so a PR list filters by epic. Labels are per repository: create the same name and color in each repository the epic touches, and give each epic its own color.
 - **Mark "blocked by" only for a real dependency:** a piece that cannot be finished until another is merged or released (pinning a new proto version, adopting an SDK major). The order of releases towards production is not a blocker; say it in the epic body.
 - **A project board doesn't inherit sub-issues.** Add the epic; add a sub-issue only when that board needs it as its own card.
 
-```sh
-# REST calls take an issue's numeric id, not its number
-issue_id() { gh api "repos/$1/issues/$2" --jq .id; }
-gh api -X POST repos/OWNER/EPIC_REPO/issues/E/sub_issues -F sub_issue_id="$(issue_id OWNER/SUB_REPO N)"
-gh api -X POST repos/OWNER/REPO/issues/N/dependencies/blocked_by -F issue_id="$(issue_id OWNER/BLOCKER_REPO B)"
-```
+The REST calls are in [commands.md](commands.md#wire-an-epic).
 
 On GitLab, attach child issues to the epic and use linked items marked "blocks" / "is blocked by".
 
 ## Issues
 
-Keep issues under ~15 lines, code blocks included. Open with the problem in a sentence or two. For a bug, add what happens, what should happen and the shortest way to reproduce it. For a feature, add why it's needed and what "done" looks like. Then add pointers to the relevant code, PRs or issues, and a proposed approach if there's one. Quote only the log lines that matter, label guesses as guesses, and skip anything the title already says.
+Keep issues under ~15 lines of markdown too, code blocks included. Open with the problem in a sentence or two. For a bug, add what happens, what should happen and the shortest way to reproduce it. For a feature, add why it's needed and what "done" looks like. Then add pointers to the relevant code, PRs or issues, and a proposed approach if there's one. Quote only the log lines that matter, label guesses as guesses, and skip anything the title already says.
 
 ## Reviews
 
-Each finding takes about three sentences: what's wrong, what it breaks, and the fix. Don't walk through every step of the reasoning or restate the diff. Mark nits with "Nit:" and keep them shorter still. The review's summary body follows the same rule.
+Each finding takes about three sentences: what's wrong, what it breaks, and the fix. Don't walk through every step of the reasoning or restate what the diff shows. Mark nits with "Nit:" and keep them shorter still. The review's summary body follows the same rule.
 
 Post a review you were asked to publish as a review, not as a plain comment, and mark it "Approve" or "Request changes" by its outcome (on GitLab: approve, or leave the blocking threads unresolved). Put each finding in its own inline comment, so each is a thread; the body keeps the outcome and findings outside the diff. Post with the reviews API: `gh pr review` can't. Write a bare `@name` only for a real login you mean to notify.
 
-When you answer review comments on your own PR, close each thread you handled: reply in it with the fix (the commit, or one line on what changed) or why you are not making the change, then resolve it. Leave threads you didn't handle open, and never resolve threads on a PR you are reviewing. These replies and a review's inline comments skip the introduction line. On GitHub, resolving takes the GraphQL API:
-
-```sh
-# unresolved threads on PR N, with their IDs
-gh api graphql -F owner='{owner}' -F repo='{repo}' -F pr=N -f query='
-query($owner:String!,$repo:String!,$pr:Int!){repository(owner:$owner,name:$repo){pullRequest(number:$pr){
-reviewThreads(first:100){nodes{id isResolved path line comments(first:1){nodes{body}}}}}}}' \
-  --jq '.data.repository.pullRequest.reviewThreads.nodes[] | select(.isResolved | not)'
-# reply in a thread, then resolve it
-gh api graphql -F id=PRRT_xxx -f body='Fixed in abc1234.' -f query='
-mutation($id:ID!,$body:String!){addPullRequestReviewThreadReply(input:{pullRequestReviewThreadId:$id,body:$body}){comment{id}}}'
-gh api graphql -F id=PRRT_xxx -f query='
-mutation($id:ID!){resolveReviewThread(input:{threadId:$id}){thread{isResolved}}}'
-```
-
-On GitLab, reply with `glab api -X POST "projects/:id/merge_requests/N/discussions/<disc_id>/notes" -f body='...'`, then resolve with `glab api -X PUT "projects/:id/merge_requests/N/discussions/<disc_id>?resolved=true"`.
+When you answer review comments on your own PR, close each thread you handled: reply in it with the fix (the commit, or one line on what changed) or with why you are not making the change, then resolve it. Leave threads you didn't handle open, and never resolve threads on a PR you are reviewing. These replies and a review's inline comments skip the introduction line. On GitHub, resolving takes the GraphQL API and on GitLab the discussions API; both are in [commands.md](commands.md#answer-and-resolve-review-threads).
