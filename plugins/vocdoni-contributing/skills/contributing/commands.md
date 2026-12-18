@@ -100,3 +100,11 @@ gh api graphql -F id=PRRT_xxx -f query='
 ```
 
 On GitLab, reply with `glab api -X POST "projects/:id/merge_requests/N/discussions/<discussion_id>/notes" -f body='...'`, then resolve with `glab api -X PUT "projects/:id/merge_requests/N/discussions/<discussion_id>?resolved=true"`.
+
+## Re-request a review
+
+```sh
+gh pr edit N --add-reviewer LOGIN   # also re-requests from a reviewer who has already reviewed
+```
+
+On GitLab, post the `/request_review` quick action as a note, which resets the reviewer's state and notifies them: `glab api -X POST "projects/:id/merge_requests/N/notes" -f body='/request_review @LOGIN'`. Not `glab mr update N --reviewer LOGIN`, which replaces the reviewer list, nor `glab mr note create`, which before glab 1.139 exits with an error on a note that holds only quick actions.

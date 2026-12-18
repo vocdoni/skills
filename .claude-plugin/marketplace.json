@@ -59,8 +59,8 @@
     {
       "name": "vocdoni-contributing",
       "source": "./plugins/vocdoni-contributing",
-      "description": "Rules for what the agent posts on the git host: self-introduction, issue tracking, a merge method picked from each PR's commits, stacked PRs and wired sub-issues for epics, length and structure for PR/MR descriptions, issues and reviews, checking every merge requirement before acting on a blocked PR, posting reviews as reviews with one inline comment per finding, and resolving the review threads it addresses. Hooks apply them in every session and subagent, even as one step of a larger task.",
-      "version": "0.9.0",
+      "description": "Rules for what the agent posts on the git host: self-introduction, issue tracking, a merge method picked from each PR's commits, stacked PRs and wired sub-issues for epics, length and structure for PR/MR descriptions, issues and reviews, checking every merge requirement before acting on a blocked PR, posting reviews as reviews with one inline comment per finding, resolving the review threads it addresses, and re-requesting review after pushing fixes. Hooks apply them in every session and subagent, even as one step of a larger task.",
+      "version": "0.10.0",
       "category": "engineering",
       "tags": ["vocdoni", "pull-request", "merge-request", "code-review", "issues", "commits", "git-host"],
       "license": "AGPL-3.0-or-later",
