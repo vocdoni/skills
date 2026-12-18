@@ -29,18 +29,18 @@ Link the issue from the PR description with `Closes #N` and, on GitHub, also thr
 ```sh
 # node IDs: gh issue view N --json id -q .id ; gh pr view P --json id -q .id
 gh api graphql -F issue=I_xxx -F pr=PR_xxx -f query='
-  mutation($issue:ID!,$pr:ID!){addCloseIssueReferences(input:{issueId:$issue,pullRequestIds:[$pr]}){issue{number}}}'
+mutation($issue:ID!,$pr:ID!){addCloseIssueReferences(input:{issueId:$issue,pullRequestIds:[$pr]}){issue{number}}}'
 ```
 
 Each PR, or stack of PRs, closes the issue it tracks, plus any others it resolves along the way. A follow-up gets its own issue with no parent, even while the original is still open: a sub-issue is a piece its parent needs to be done, not something its work turned up. Work across repositories becomes an epic (see [Epics: wire the issues](#epics-wire-the-issues)). Questions, reviews and other work that changes nothing need no issue. If the repository has issues disabled, or you cannot search or create them, say so and carry on without one.
 
 ## Pull requests
 
-Keep descriptions under ~15 lines of markdown, code blocks included: what changed and why, any non-obvious decisions, how it was tested, and **one** usage example if the change has a user-facing surface. Skip anything the diff or README already says.
+Keep descriptions under ~15 lines, code blocks included: what changed and why, any non-obvious decisions, how it was tested, and **one** usage example if the change has a user-facing surface. Skip anything the diff or README already says.
 
 ## Merging
 
-Squash-merge unless the repository forbids it, with the PR title as the subject (`gh pr merge --squash --subject "<title> (#N)"`, `glab mr merge --squash`), so title PRs as conventional commits. Commit as often as helps the review; a change that needs several commits in the history is several PRs, stacked. Promotions between long-lived branches (`main` into `stage`) take a merge commit.
+Squash-merge unless the repository forbids it, with the PR title as the subject (`gh pr merge --squash --subject "<title> (#N)"`, `glab mr merge --squash`), so title PRs and commits as conventional commits. Commit as often as helps the review; a change that needs several commits in the history is several PRs, stacked. Promotions between long-lived branches (`main` into `stage`) take a merge commit.
 
 ## A blocked merge
 
@@ -60,7 +60,7 @@ gh stack rebase  # cascade a lower PR's fix up
 gh stack merge --squash  # once the whole stack is approved
 ```
 
-`gh stack merge` merges every PR up to the one you pick, all or nothing. `gh stack init --base <base> <branch>...` adopts branches already open against the base, bottom to top; then `gh stack rebase` and `gh stack submit`. Without the extension, or on GitLab, set each PR's base to the previous branch (`gh pr create --base <prev>`, `glab mr create --target-branch <prev>`) and merge from the bottom up, rebasing the rest after each merge.
+`gh stack merge` merges every PR up to the one you pick, all or nothing. `gh stack init --base <base> <branch>...` adopts branches already open against the base, bottom to top; then `gh stack rebase` and `gh stack submit`. Without the extension, or on GitLab, set each PR's base to the previous branch (`gh pr create --base <prev>`, `glab mr create --target-branch <prev>`) and merge from the bottom up, rebasing the rest with `git rebase --onto` after each merge.
 
 ## Epics: wire the issues
 
@@ -96,14 +96,14 @@ When you answer review comments on your own PR, close each thread you handled: r
 ```sh
 # unresolved threads on PR N, with their IDs
 gh api graphql -F owner='{owner}' -F repo='{repo}' -F pr=N -f query='
-  query($owner:String!,$repo:String!,$pr:Int!){repository(owner:$owner,name:$repo){pullRequest(number:$pr){
-    reviewThreads(first:100){nodes{id isResolved path line comments(first:1){nodes{body}}}}}}}' \
+query($owner:String!,$repo:String!,$pr:Int!){repository(owner:$owner,name:$repo){pullRequest(number:$pr){
+reviewThreads(first:100){nodes{id isResolved path line comments(first:1){nodes{body}}}}}}}' \
   --jq '.data.repository.pullRequest.reviewThreads.nodes[] | select(.isResolved | not)'
 # reply in a thread, then resolve it
 gh api graphql -F id=PRRT_xxx -f body='Fixed in abc1234.' -f query='
-  mutation($id:ID!,$body:String!){addPullRequestReviewThreadReply(input:{pullRequestReviewThreadId:$id,body:$body}){comment{id}}}'
+mutation($id:ID!,$body:String!){addPullRequestReviewThreadReply(input:{pullRequestReviewThreadId:$id,body:$body}){comment{id}}}'
 gh api graphql -F id=PRRT_xxx -f query='
-  mutation($id:ID!){resolveReviewThread(input:{threadId:$id}){thread{isResolved}}}'
+mutation($id:ID!){resolveReviewThread(input:{threadId:$id}){thread{isResolved}}}'
 ```
 
 On GitLab, reply with `glab api -X POST "projects/:id/merge_requests/N/discussions/<disc_id>/notes" -f body='...'`, then resolve with `glab api -X PUT "projects/:id/merge_requests/N/discussions/<disc_id>?resolved=true"`.
