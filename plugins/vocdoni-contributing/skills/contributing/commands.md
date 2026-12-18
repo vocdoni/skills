@@ -7,11 +7,11 @@ The commands the [contributing rules](SKILL.md) name. Replace the uppercase plac
 Pick the method as [Merging](SKILL.md#merging) says, then:
 
 ```sh
-gh pr merge N --squash --subject "$(gh pr view N --json title -q .title) (#N)"   # without --subject, a single-commit PR lands under its commit's title
+gh pr merge N --squash --subject "$(gh pr view N --json title -q .title) (#N)" --body ""   # without --subject, a single-commit PR lands under its commit's title; without --body, the body lists every branch commit
 gh pr merge N --rebase
 gh pr merge N --merge                                # a PR between long-lived branches
 glab mr merge N --squash                             # GitLab squashes under the MR title by default
-glab mr merge N --rebase
+glab mr merge N --rebase                             # rebases, then merges by the project's merge method: linear only when it is fast-forward
 ```
 
 Check what the repository allows first: `gh repo view --json squashMergeAllowed,rebaseMergeAllowed,mergeCommitAllowed`, and `gh api repos/O/R/rules/branches/BASE` for linear history, merge queues and whether a push dismisses approvals.
@@ -24,24 +24,27 @@ git merge-base --is-ancestor origin/BRANCH HEAD || echo "STOP: origin/BRANCH has
 git log --reverse --format='pick %h %s' origin/BASE..HEAD   # oldest first
 ```
 
-Then write the rebase todo yourself, each fix-up as `fixup` right after the commit it fixes, and hand it to git in place of an editor. `--keep-base` leaves the base where it is, so the tree must come out identical:
+Then write the rebase todo yourself, each fix-up as `fixup` right after the commit it fixes, and hand it to git in place of an editor. If the range holds a merge commit, squash instead. `--keep-base` leaves the base where it is, so the tree must come out identical:
 
 ```sh
-git merge-base --is-ancestor origin/BRANCH HEAD &&   # stops here if someone else pushed to the PR branch
-lease=$(git rev-parse origin/BRANCH) && old=$(git rev-parse HEAD) && todo=$(mktemp) &&
-cat >| "$todo" <<'EOF' &&
+lease=$(git rev-parse origin/BRANCH); old=$(git rev-parse HEAD); todo=$(mktemp)
+cat >| "$todo" <<'EOF'
 pick 1a2b3c4 feat(api): add the endpoint
 fixup 9f8e7d6 fix: address review
 pick 5d6e7f8 feat(ui): call the endpoint
 EOF
-GIT_SEQUENCE_EDITOR="cp '$todo'" git rebase -i --keep-base origin/BASE &&
-git diff --quiet "$old" HEAD &&          # same tree: nothing lost or added
-git log --oneline origin/BASE..HEAD &&   # only the steps left
-git push --force-with-lease=BRANCH:"$lease"
+if ! git merge-base --is-ancestor origin/BRANCH HEAD; then
+  echo "STOP: someone else pushed to BRANCH; pull their commits and start again"
+elif ! GIT_SEQUENCE_EDITOR="cp '$todo'" git rebase -i --keep-base origin/BASE; then
+  echo "STOP: the rebase stopped; run git rebase --abort, then fix the todo or squash instead"
+elif ! git diff --quiet "$old" HEAD; then
+  echo "STOP: the tree changed; run git reset --hard $old and fix the todo"
+else
+  git log --oneline origin/BASE..HEAD &&   # only the steps left
+  git push --force-with-lease=BRANCH:"$lease" origin HEAD:BRANCH
+fi
 rm -f "$todo"
 ```
-
-If the rebase stops on a conflict, `git rebase --abort` and squash instead. If the tree differs, `git reset --hard "$old"` and fix the todo.
 
 In a stack, run `gh stack rebase` and `gh stack submit` after folding a lower PR.
 
@@ -65,11 +68,11 @@ gh stack rebase                           # after fixing a lower PR, cascade the
 gh stack merge --METHOD                   # once the whole stack is approved: --squash, --rebase or --merge, as Merging picks
 ```
 
-Without the extension, after the bottom PR is squash-merged or rebase-merged with folded fix-ups, move the next branch off the commits it no longer matches:
+Without the extension, after the bottom PR is squash-merged or rebase-merged with folded fix-ups, move the next branch off the commits it no longer matches. Note the bottom branch's tip before folding or merging it: that unfolded tip is what the next branch was built on.
 
 ```sh
 git fetch origin
-git rebase --onto origin/BASE <old tip of the merged branch> <next branch>
+git rebase --onto origin/BASE <bottom branch's tip before the fold or merge> <next branch>
 ```
 
 ## Wire an epic

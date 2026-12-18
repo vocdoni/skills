@@ -203,7 +203,7 @@ describe('plugin session and subagent hooks', { skip: SKIP }, () => {
           const dir = path.join(pluginDir, 'skills', 'contributing');
           const slug = (h) => h.toLowerCase().replace(/[^a-z0-9 -]/g, '').replace(/ /g, '-');
           const anchors = new Set(
-            [...fs.readFileSync(path.join(dir, 'commands.md'), 'utf8').matchAll(/^#+ (.+)$/gm)].map((m) => slug(m[1])),
+            [...fs.readFileSync(path.join(dir, 'commands.md'), 'utf8').replace(/^```[\s\S]*?^```/gm, '').matchAll(/^#+ (.+)$/gm)].map((m) => slug(m[1])),
           );
           const links = [...fs.readFileSync(path.join(dir, 'SKILL.md'), 'utf8').matchAll(/\(commands\.md#([^)]+)\)/g)];
           assert.ok(links.length > 0, 'SKILL.md links no commands.md section');

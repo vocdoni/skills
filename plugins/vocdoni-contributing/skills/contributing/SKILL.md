@@ -34,7 +34,7 @@ Keep descriptions under ~15 lines of markdown, code blocks included: what change
 
 ## Merging
 
-When you merge, read the PR's commits first and pick the method, among those the repository allows (its merge settings and base branch rules; a merge queue applies its own), then say which and why in one line:
+When you merge, read the PR's commits first and pick the method, among those the repository allows (its merge settings and base branch rules; a merge queue applies its own), then say which and why in one line, and when the user is around, let them decide:
 
 - **Squash**, the default, when the commits are one change plus its fix-ups. The PR lands as one commit, so title the PR as a conventional commit and pass that title as the subject.
 - **Rebase-merge** when the commits are separate steps worth keeping in the history, each a self-contained conventional commit. Fold the fix-ups into the commits they fix first: a fix-up never lands on the base branch. Folding pushes a rewritten branch, so where the base rules dismiss approvals on push, ask the user or squash instead.
