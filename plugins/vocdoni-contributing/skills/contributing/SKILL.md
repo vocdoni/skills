@@ -102,6 +102,6 @@ gh api graphql -F id=PRRT_xxx -f query='
   mutation($id:ID!){resolveReviewThread(input:{threadId:$id}){thread{isResolved}}}'
 ```
 
-On GitLab, with `D=projects/:id/merge_requests/N/discussions/<discussion_id>`, reply with `glab api -X POST "$D/notes" -f body='...'`, then resolve with `glab api -X PUT "$D?resolved=true"`.
+On GitLab, reply with `glab api -X POST "projects/:id/merge_requests/N/discussions/<id>/notes" -f body='...'`, then resolve with `glab api -X PUT "projects/:id/merge_requests/N/discussions/<id>?resolved=true"`.
 
-After pushing review fixes, re-request a review from each reviewer you addressed, so the PR is back in their queue: `gh pr edit N --add-reviewer <login>`, or on GitLab `glab mr note N -m '/request_review @<login>'`. Skip this if the user asks you to hold off, or for a bot that reruns on every push.
+After pushing review fixes, re-request a review from each reviewer you addressed, so the PR is back in their queue: `gh pr edit N --add-reviewer <login>`, or on GitLab `glab mr note create N -m '/request_review @<login>'`. Skip this if the user asks you to hold off, or for a bot that reruns on every push.
