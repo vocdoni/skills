@@ -7,7 +7,7 @@ The commands the [contributing rules](SKILL.md) name. Replace the uppercase plac
 Pick the method as [Merging](SKILL.md#merging) says, then:
 
 ```sh
-gh pr merge N --squash --subject "$(gh pr view N --json title -q .title) (#N)" --body ""   # without --subject, a single-commit PR lands under its commit's title; without --body, the body lists every branch commit
+gh pr merge N --squash --subject "$(gh pr view N --json title -q .title) (#N)"   # without --subject, a single-commit PR lands under its commit's title
 gh pr merge N --rebase
 gh pr merge N --merge                                # a PR between long-lived branches
 glab mr merge N --squash                             # GitLab squashes under the MR title by default
