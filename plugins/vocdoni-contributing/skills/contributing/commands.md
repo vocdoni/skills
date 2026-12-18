@@ -16,22 +16,31 @@ glab mr merge N --rebase
 
 Check what the repository allows first: `gh repo view --json squashMergeAllowed,rebaseMergeAllowed,mergeCommitAllowed`, and `gh api repos/O/R/rules/branches/BASE` for linear history, merge queues and whether a push dismisses approvals.
 
-Before a rebase-merge, fold each fix-up into the commit it fixes, whatever its subject. Write the rebase todo yourself, each fix-up as `fixup` right after the commit it fixes, and hand it to git in place of an editor:
+Before a rebase-merge, fold each fix-up into the commit it fixes, whatever its subject. First list the commits, and stop if someone else pushed to the PR branch:
 
 ```sh
 git fetch origin
-old=$(git rev-parse HEAD)
-git log --reverse --format='pick %h %s' origin/BASE..HEAD   # the commits, oldest first
-cat >| todo.txt <<'EOF'
+git merge-base --is-ancestor origin/BRANCH HEAD || echo "STOP: origin/BRANCH has commits you lack; pull them first"
+git log --reverse --format='pick %h %s' origin/BASE..HEAD   # oldest first
+```
+
+Then write the rebase todo yourself, each fix-up as `fixup` right after the commit it fixes, and hand it to git in place of an editor. `--keep-base` leaves the base where it is, so the tree must come out identical:
+
+```sh
+lease=$(git rev-parse origin/BRANCH); old=$(git rev-parse HEAD); todo=$(mktemp)
+cat >| "$todo" <<'EOF'
 pick 1a2b3c4 feat(api): add the endpoint
 fixup 9f8e7d6 fix: address review
 pick 5d6e7f8 feat(ui): call the endpoint
 EOF
-GIT_SEQUENCE_EDITOR="cp $PWD/todo.txt" git rebase -i origin/BASE
-rm todo.txt
-git diff --quiet "$old" HEAD && git log --oneline origin/BASE..HEAD   # same tree, only the steps left
-git push --force-with-lease
+GIT_SEQUENCE_EDITOR="cp '$todo'" git rebase -i --keep-base origin/BASE &&
+git diff --quiet "$old" HEAD &&          # same tree: nothing lost or added
+git log --oneline origin/BASE..HEAD &&   # only the steps left
+git push --force-with-lease=BRANCH:"$lease"
+rm -f "$todo"
 ```
+
+If the rebase stops on a conflict, `git rebase --abort` and squash instead. If the tree differs, `git reset --hard "$old"` and fix the todo.
 
 In a stack, run `gh stack rebase` and `gh stack submit` after folding a lower PR.
 
