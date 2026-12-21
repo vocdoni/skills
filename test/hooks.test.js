@@ -190,6 +190,25 @@ describe('plugin session and subagent hooks', { skip: SKIP }, () => {
           assert.ok(hookContext(pluginDir, 'SubagentStart').includes(phrase), 'SubagentStart lacks the delegation note');
           assert.ok(!hookContext(pluginDir, 'SessionStart').includes(phrase), 'SessionStart has the delegation note');
         });
+
+        test('points at the installed commands.md for both events', () => {
+          const commands = path.join(pluginDir, 'skills', 'contributing', 'commands.md');
+          assert.ok(fs.existsSync(commands), `missing ${commands}`);
+          for (const event of CONTEXT_EVENTS) {
+            assert.ok(hookContext(pluginDir, event).includes(`read ${commands}`), `${event}: no commands.md path`);
+          }
+        });
+
+        test('every commands.md link in SKILL.md names a heading there', () => {
+          const dir = path.join(pluginDir, 'skills', 'contributing');
+          const slug = (h) => h.toLowerCase().replace(/[^a-z0-9 -]/g, '').replace(/ /g, '-');
+          const anchors = new Set(
+            [...fs.readFileSync(path.join(dir, 'commands.md'), 'utf8').replace(/^```[\s\S]*?^```/gm, '').matchAll(/^#+ (.+)$/gm)].map((m) => slug(m[1])),
+          );
+          const links = [...fs.readFileSync(path.join(dir, 'SKILL.md'), 'utf8').matchAll(/\(commands\.md#([^)]+)\)/g)];
+          assert.ok(links.length > 0, 'SKILL.md links no commands.md section');
+          for (const [, anchor] of links) assert.ok(anchors.has(anchor), `commands.md has no #${anchor}`);
+        });
       }
 
       if (plugin === 'vocdoni-comments') {
