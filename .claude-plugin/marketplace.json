@@ -18,13 +18,15 @@
     },
     {
       "name": "vocdoni-internal-oauth",
-      "source": "./plugins/vocdoni-internal-oauth",
+      "source": {
+        "source": "github",
+        "repo": "vocdoni/oauth"
+      },
       "description": "Add @vocdoni.org Google sign-in to an internal tool through the central provider at oauth.vocdoni.org: register the client, wire the Go (vocauth) or Node (@vocdoni/oauth) kit or any OIDC library, migrate away from a shared password, troubleshoot.",
-      "version": "0.1.0",
       "category": "engineering",
       "tags": ["vocdoni", "oauth", "openid-connect", "sso", "google", "dex", "authentication"],
-      "license": "AGPL-3.0-or-later",
-      "homepage": "https://github.com/vocdoni/skills"
+      "license": "AGPL-3.0-only",
+      "homepage": "https://github.com/vocdoni/oauth"
     },
     {
       "name": "vocdoni-ui-style",
