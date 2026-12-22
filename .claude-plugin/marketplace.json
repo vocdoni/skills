@@ -78,13 +78,15 @@
     },
     {
       "name": "vocdoni-sequencer",
-      "source": "./plugins/vocdoni-sequencer",
+      "source": {
+        "source": "github",
+        "repo": "vocdoni/vocdoni-sequencer"
+      },
       "description": "The Vochain as it runs today: vocdoni-sequencer (voconed), the single-node chain behind the Vocdoni SaaS API that replaced vocdoni-node. What changed for /v2 API consumers, how to run it locally, and how it differs from Davinci.",
-      "version": "0.1.0",
       "category": "engineering",
       "tags": ["vocdoni", "vochain", "voconed", "sequencer", "blockchain", "voting"],
-      "license": "AGPL-3.0-or-later",
-      "homepage": "https://github.com/vocdoni/skills"
+      "license": "LGPL-3.0-only",
+      "homepage": "https://github.com/vocdoni/vocdoni-sequencer"
     },
     {
       "name": "davinci-sdk",
