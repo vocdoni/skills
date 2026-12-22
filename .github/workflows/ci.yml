@@ -30,7 +30,7 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      ## Offline: the CI runner must never fetch remote plugins.
+      ## Offline: this workflow never fetches remote plugins; install.yml installs them online.
       - name: Lint marketplace
         run: npm run lint -- --offline
 
