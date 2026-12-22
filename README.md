@@ -9,6 +9,7 @@ claude plugin marketplace add vocdoni/skills
 # Building on Vocdoni? These are for you:
 claude plugin install vocdoni-integrator-sdk@vocdoni
 claude plugin install davinci-sdk@vocdoni
+claude plugin install vocdoni-ballot-protocol@vocdoni   # how the Vochain encodes ballots and results
 claude plugin install vocdoni-sdk@vocdoni          # legacy: only to maintain existing @vocdoni/sdk code
 
 # Internal tooling we use at Vocdoni:
@@ -51,6 +52,14 @@ This is a **remote plugin**: the skill lives in the [vocdoni-integrator-sdk repo
 
 This is a **remote plugin**: the skill lives in the [davinci-sdk repo][davinci-sdk] and is cloned (or pulled) on demand by the npx CLI — pass `--offline` to skip fetching and use the cached clone.
 
+### 🧮 `vocdoni-ballot-protocol` — ballots and results on the Vochain
+
+| Skill                      | What it covers                                                                                          |
+| -------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `vocdoni-ballot-protocol`  | The ballot and results data model the chain enforces: ballot encoding, results matrix, parameter semantics, which rules are checked at submission and which at tally. Applies to `@vocdoni/sdk` vote types and to the Integrator SDK's `ballotProtocol` alike. |
+
+The protocol has no repository of its own and both Vochain SDKs build on it, so its skill lives here, in its own plugin.
+
 ### 🗳️ `vocdoni-sdk` — legacy Vochain SDK
 
 **Legacy.** [`@vocdoni/sdk`][sdk] is the client of the Vochain `/v2` API, which `vocdoni-sequencer` now serves in place of the archived `vocdoni-node`. Install it only to maintain existing `@vocdoni/sdk` code; new integrations use `vocdoni-integrator-sdk` above.
@@ -58,7 +67,8 @@ This is a **remote plugin**: the skill lives in the [davinci-sdk repo][davinci-s
 | Skill                      | What it covers                                                                                          |
 | -------------------------- | ------------------------------------------------------------------------------------------------------- |
 | `vocdoni-sdk`              | [`@vocdoni/sdk`][sdk] 0.10.0 reference — client, accounts, census, election variants, CSP (including weighted CSP votes) and vote memos — plus runnable recipes, and what to use instead of the anonymous voting, Census3 and remote-signer features the chain and the SaaS no longer support. |
-| `vocdoni-ballot-protocol`  | The ballot and results data model the chain enforces: ballot encoding, results matrix, parameter semantics, which rules are checked at submission and which at tally. Applies to `@vocdoni/sdk` vote types and to the Integrator SDK's `ballotProtocol` alike. |
+
+This is a **remote plugin**: the skill lives in the [vocdoni-sdk repo][sdk], next to the code it documents, and is cloned (or pulled) on demand by the npx CLI — pass `--offline` to skip fetching and use the cached clone. It declares `vocdoni-ballot-protocol` as a dependency, so Claude Code installs both together. An npx install does not follow dependencies.
 
 Building the voting UI itself? [`vocdoni-ui-style`](#-vocdoni-ui-style--vocdoni-look-and-feel) (listed under the team skills) carries the product look of the Vocdoni app, including the white-label accent for an organization's own color.
 
@@ -158,6 +168,7 @@ claude plugin marketplace add vocdoni/skills
 # Install all current plugins
 claude plugin install vocdoni-integrator-sdk@vocdoni
 claude plugin install davinci-sdk@vocdoni
+claude plugin install vocdoni-ballot-protocol@vocdoni
 claude plugin install vocdoni-sdk@vocdoni   # legacy
 claude plugin install vocdoni-go@vocdoni
 claude plugin install vocdoni-sequencer@vocdoni
@@ -208,7 +219,8 @@ npx @vocdoni/skills install
 
 # A whole plugin (short form: 'go' → 'vocdoni-go', 'sdk' → 'vocdoni-sdk')
 npx @vocdoni/skills install --plugin go
-npx @vocdoni/skills install --plugin sdk
+npx @vocdoni/skills install --plugin sdk                # remote plugin, cloned on demand; does not bring vocdoni-ballot-protocol
+npx @vocdoni/skills install --plugin ballot-protocol    # 'ballot-protocol' → 'vocdoni-ballot-protocol'
 npx @vocdoni/skills install --plugin integrator-sdk   # remote plugin, cloned on demand
 npx @vocdoni/skills install --plugin davinci-sdk      # remote plugin, cloned on demand; full name (no vocdoni- prefix)
 npx @vocdoni/skills install --plugin agentic-dev        # skill only; the SessionStart hook is Claude Code plugin-only
@@ -220,7 +232,7 @@ npx @vocdoni/skills install --plugin contributing       # 'contributing' → 'vo
 npx @vocdoni/skills install go-modern
 
 # Project-local, as a symlink for live updates while authoring
-npx @vocdoni/skills install --plugin sdk --dest ./.claude/skills --symlink
+npx @vocdoni/skills install --plugin go --dest ./.claude/skills --symlink
 ```
 
 Other commands: `list`, `uninstall`, plus `--force`, `--dry-run`. Full help:
@@ -250,6 +262,7 @@ claude plugin marketplace update vocdoni
 
 # Update each plugin you installed
 claude plugin update vocdoni-sdk@vocdoni
+claude plugin update vocdoni-ballot-protocol@vocdoni
 claude plugin update davinci-sdk@vocdoni
 claude plugin update vocdoni-integrator-sdk@vocdoni
 claude plugin update vocdoni-go@vocdoni
@@ -266,7 +279,9 @@ Updates apply to new sessions; in a running session, run `/reload-plugins`. Run 
 
 From inside a session you can do the same with `/plugin`: on the **Marketplaces** tab, select `vocdoni` and choose **Update marketplace** to update every plugin you installed from it, or **Enable auto-update** to have Claude Code update them in the background at the start of each session.
 
-A plugin only updates when its `version` changes, so an unreleased change on `main` does not reach installed users until the plugin is released (see [Releasing](./CONTRIBUTING.md#releasing)). `davinci-sdk` and `vocdoni-sequencer` declare no version, so Claude Code follows the commits of [vocdoni/davinci-sdk][davinci-sdk] and [vocdoni/vocdoni-sequencer][sequencer] instead.
+A plugin only updates when its `version` changes, so an unreleased change on `main` does not reach installed users until the plugin is released (see [Releasing](./CONTRIBUTING.md#releasing)). `davinci-sdk`, `vocdoni-sdk` and `vocdoni-sequencer` declare no version, so Claude Code follows the commits of [vocdoni/davinci-sdk][davinci-sdk], [vocdoni/vocdoni-sdk][sdk] and [vocdoni/vocdoni-sequencer][sequencer] instead.
+
+The ballot protocol skill moved out of `vocdoni-sdk` into the `vocdoni-ballot-protocol` plugin, which `vocdoni-sdk` declares as a dependency: `claude plugin update vocdoni-sdk@vocdoni` installs it too (Claude Code 2.1.319 or later). If it is missing after the update, run `claude plugin install vocdoni-ballot-protocol@vocdoni`. The skill is now `/vocdoni-ballot-protocol:vocdoni-ballot-protocol`.
 
 #### A skill or hook is not loading
 
@@ -302,7 +317,7 @@ Copy the skill directories again over the old ones, or `git pull` if you symlink
 │   ├── vocdoni-go/
 │   │   ├── .claude-plugin/plugin.json
 │   │   └── skills/<skill>/SKILL.md
-│   ├── vocdoni-sdk/                    # legacy
+│   ├── vocdoni-ballot-protocol/        # the Vochain's ballot and results model
 │   │   └── …
 │   ├── vocdoni-ui-style/              # skill + tokens, components, logos, examples
 │   │   └── …
@@ -322,7 +337,7 @@ Copy the skill directories again over the old ones, or `git pull` if you symlink
 └── LICENSE                             # AGPL-3.0-or-later
 ```
 
-`vocdoni-integrator-sdk`, `davinci-sdk`, `vocdoni-sequencer` and `vocdoni-internal-oauth` have no directory here — all four are remote plugins whose `source` in `marketplace.json` points at [vocdoni/vocdoni-integrator-sdk][integrator-sdk], [vocdoni/davinci-sdk][davinci-sdk], [vocdoni/vocdoni-sequencer][sequencer] and [vocdoni/oauth][oauth].
+`vocdoni-integrator-sdk`, `davinci-sdk`, `vocdoni-sdk`, `vocdoni-sequencer` and `vocdoni-internal-oauth` have no directory here — all five are remote plugins whose `source` in `marketplace.json` points at [vocdoni/vocdoni-integrator-sdk][integrator-sdk], [vocdoni/davinci-sdk][davinci-sdk], [vocdoni/vocdoni-sdk][sdk], [vocdoni/vocdoni-sequencer][sequencer] and [vocdoni/oauth][oauth].
 
 ---
 
