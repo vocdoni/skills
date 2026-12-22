@@ -116,11 +116,11 @@ describe('readSkillMeta', () => {
     const dir = tmpDir('quoted');
     writeFile(
       path.join(dir, 'SKILL.md'),
-      '---\nname: "quoted-skill"\ndescription: \'Single quoted.\'\n---\n',
+      '---\nname: "quoted-skill"\ndescription: \'It\'\'s single quoted.\'\n---\n',
     );
     assert.deepEqual(readSkillMeta(dir), {
       name: 'quoted-skill',
-      description: 'Single quoted.',
+      description: "It's single quoted.",
     });
   });
 

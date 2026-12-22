@@ -75,6 +75,8 @@ Required keys:
 | `name`        | kebab-case, ASCII, ≤64 chars, must match the directory name.                                           |
 | `description` | One paragraph, ≤1024 chars, third person, explains *what* and *when*. This is the model's only signal. |
 
+Quote a `description` that contains `: ` or ` #`, or starts with a backtick or another YAML symbol. Unquoted, it is invalid YAML or loses text, and `npx skills` can skip the skill. In single quotes, write an apostrophe as `''`.
+
 Optional keys we use:
 
 | Key                 | Purpose                                                                  |
