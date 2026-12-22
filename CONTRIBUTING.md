@@ -151,6 +151,8 @@ Restart your Claude Code session to pick up changes when not using `--symlink`.
 
 PRs run CI (`.github/workflows/ci.yml`). It fails when the pi-subagent `dist/server.mjs` differs from a rebuild, so rebuild and commit it after changing that plugin's `src/`.
 
+PRs also run `.github/workflows/install.yml`, which installs every plugin online with Claude Code, and every skill with the packed npx CLI. It is not a required check. The private `vocdoni-sequencer` plugin is read with the `VOCDONI_SEQUENCER_DEPLOY_KEY` repository secret, the private half of a read-only deploy key added to `vocdoni/vocdoni-sequencer`. PRs from forks and Dependabot get no secrets, so there the check passes with a "Private plugin not tested" warning.
+
 ## Releasing
 
 There are two channels, and they update differently:

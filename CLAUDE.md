@@ -27,7 +27,7 @@ The two `description` fields deliberately differ and are **not** kept in sync: `
 "skills": [{"name": "…", "path": "…"}]          // rejected: "skills: Invalid input"
 ```
 
-The object form fails the **whole plugin**, not just that entry. `skillsFromManifest` in `bin/install.js` accepts strings, the legacy object form, a bare string path, an implicit `skills/` scan, and a single root-level `SKILL.md`; declared paths that escape the plugin root are ignored. That tolerance is deliberate — it means a manifest written for either consumer resolves here — but it also means **this installer cannot tell you when a manifest is invalid for Claude Code.** `vocdoni-integrator-sdk` shipped the object form and `npx vocdoni-skills list` resolved it happily while `/plugin install` rejected the plugin outright. When authoring a manifest, the npx CLI is not the authority; the Claude Code schema is.
+The object form fails the **whole plugin**, not just that entry. `skillsFromManifest` in `bin/install.js` accepts strings, the legacy object form, a bare string path, an implicit `skills/` scan, and a single root-level `SKILL.md`; declared paths that escape the plugin root are ignored. That tolerance is deliberate — it means a manifest written for either consumer resolves here — but it also means **this installer cannot tell you when a manifest is invalid for Claude Code.** `vocdoni-integrator-sdk` shipped the object form and `npx vocdoni-skills list` resolved it happily while `/plugin install` rejected the plugin outright. When authoring a manifest, the npx CLI is not the authority; the Claude Code schema is. The `claude-code` job in `.github/workflows/install.yml` checks every manifest against that schema.
 
 ### Remote plugins
 
@@ -69,9 +69,22 @@ node bin/install.js install <skill> --symlink --force
 npm test
 node --test test/install.test.js          # single file
 node --test --test-name-pattern='symlink' test/install.test.js   # single case
+
+# Online: pack the repo and install every skill with the packed CLI, into a temp dir
+node .github/scripts/check-install.mjs npx --private vocdoni-sequencer
+
+# Online: validate, add and install every marketplace entry with the `claude` on PATH, in a temp config dir
+node .github/scripts/check-install.mjs claude --private vocdoni-sequencer
 ```
 
-`.github/workflows/ci.yml` runs on every pull request and on pushes to `main`. The root job runs `npm run lint -- --offline`, `.github/scripts/check-release.mjs` and `npm test`; the pi-subagent job runs `npm ci`, typecheck, test and build, and fails if `dist/server.mjs` differs from the rebuild.
+`.github/workflows/ci.yml` runs on every pull request and on pushes to `main`. The root job runs `npm run lint -- --offline`, `.github/scripts/check-release.mjs` and `npm test`; the pi-subagent job runs `npm ci`, typecheck, test and build, and fails if `dist/server.mjs` differs from the rebuild. It never fetches remote plugins.
+
+`.github/workflows/install.yml` installs the marketplace online, the way a user does. It runs on every pull request, on pushes to `main`, daily and on manual dispatch, with two jobs that each run `.github/scripts/check-install.mjs`:
+
+- `npx` packs the repo, installs the tarball and runs its `vocdoni-skills install`. It fails when a plugin installs no skill, a local plugin's installed skills differ from its `skills/` directory, or a `SKILL.md` is missing or empty.
+- `claude-code` runs Claude Code's `plugin validate`, `plugin marketplace add` and `plugin install` for every entry, `pi-subagent` included, then validates each installed plugin.
+
+What must install is derived from `marketplace.json`, so a new entry is covered without touching the workflow. `vocdoni-sequencer` is read with the read-only deploy key in the `VOCDONI_SEQUENCER_DEPLOY_KEY` secret; runs without the secret (fork and Dependabot PRs) pass with a "Private plugin not tested" warning. Claude Code is installed unpinned on purpose: the job says whether today's Claude Code accepts the marketplace. Neither job is a required check.
 
 The `pi-subagent` plugin is a real TypeScript package (see below); the other plugins are pure Markdown and have no build step. `vocdoni-ui-style` also ships static assets (CSS/TS token files, TSX components, SVG logos, WebP screenshots, HTML examples, a zero-dependency `scripts/check-style.mjs`); they are copied, never built. `agentic-dev` also ships a `hooks/hooks.json` SessionStart hook (a bash script, no build), and `vocdoni-contributing` and `vocdoni-comments` each ship one that reads its own SKILL.md body (frontmatter stripped) into every session and into each subagent except read-only and forked ones (see the matcher), so the hook never duplicates the rules. Each registers the same script for SessionStart and SubagentStart, because subagents never receive a session's SessionStart context. `test/hooks.test.js` runs every plugin's SessionStart and SubagentStart hooks and fails if its output is not valid JSON or reaches Claude Code's 10,000-character cap on hook context. Hooks are Claude Code plugin-only; `bin/install.js` copies skills, never hooks. `vocdoni-contributing` lists `vocdoni-comments` under `dependencies` in its `plugin.json`, so Claude Code installs both together; `bin/install.js` ignores that field. `agentic-dev`'s name is generic on purpose (not `vocdoni-<topic>`); `--plugin agentic-dev` resolves by exact name.
 
