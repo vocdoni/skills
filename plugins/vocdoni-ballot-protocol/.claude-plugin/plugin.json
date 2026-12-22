@@ -1,0 +1,22 @@
+{
+  "name": "vocdoni-ballot-protocol",
+  "version": "0.1.0",
+  "description": "The Vocdoni ballot protocol: the on-chain ballot and results model that vocdoni-sequencer (voconed) enforces on every election. Covers ballot encoding, the results matrix and how to read it, what each parameter means (maxCount, maxValue, minValue, maxTotalCost, minTotalCost, costExponent, uniqueValues, costFromWeight), which rules are checked at submission and which at tally, and the parameter sets behind approval, ranked, quadratic and multi-question elections. Applies to the Integrator SDK's ballotProtocol and to the legacy @vocdoni/sdk vote types alike.",
+  "author": {
+    "name": "Vocdoni",
+    "url": "https://vocdoni.io"
+  },
+  "homepage": "https://github.com/vocdoni/skills",
+  "repository": "https://github.com/vocdoni/skills",
+  "license": "AGPL-3.0-or-later",
+  "keywords": [
+    "claude-code",
+    "skills",
+    "vocdoni",
+    "ballot-protocol",
+    "voting",
+    "elections",
+    "results",
+    "vochain"
+  ]
+}
