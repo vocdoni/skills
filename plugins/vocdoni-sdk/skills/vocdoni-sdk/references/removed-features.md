@@ -2,7 +2,7 @@
 
 Companion to the [[vocdoni-sdk]] skill. Use this when old `@vocdoni/sdk` code calls something the chain or the SaaS dropped.
 
-The chain is now [[vocdoni-sequencer]]. A removed route answers HTTP 410 with API code 4067 and the message `endpoint removed: <METHOD> <path>: <reason>`. The full route list lives in [[vocdoni-sequencer]]'s `references/removed-routes.md`; do not copy it here.
+The chain is now [[vocdoni-sequencer]]. A removed route answers HTTP 410 with API code 4067 and the message `endpoint removed: <METHOD> <path>: <reason>`. The full route list, with replacements, is in [removed-routes.md](removed-routes.md).
 
 | SDK API | Symptom | Section |
 | --- | --- | --- |

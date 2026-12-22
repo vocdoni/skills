@@ -83,6 +83,11 @@ Tooling we use internally for our own development workflow. Nothing stops you fr
 | ------------------- | -------------- |
 | `vocdoni-sequencer` | `vocdoni-sequencer` (`voconed`), the single-node Vochain behind saas-backend that replaced `vocdoni-node`: what changed for consumers of the `/v2` API (removed routes, no anonymous voting or Census3, ballots validated at submission), running it locally with Postgres, and why it has nothing to do with the Davinci sequencer. |
 
+This is a **remote plugin** in a **private** repo: the skill lives in [vocdoni/vocdoni-sequencer][sequencer], so installing it needs read access to that repo and a stored git credential, either an HTTPS one (`gh auth login && gh auth setup-git`) or a GitHub SSH key.
+
+- **Claude Code:** `claude plugin install` from a shell tries SSH and falls back to HTTPS. `/plugin` inside a session does not fall back, so without an SSH key start Claude Code with `CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1`.
+- **npx CLI:** clones (or pulls) it on demand, over HTTPS first and then SSH, and never prompts: without access it warns and skips the plugin. Pass `--offline` to skip fetching and use the cached clone.
+
 ### 🔑 `vocdoni-internal-oauth` — staff sign-in for internal tools
 
 | Skill                    | What it covers |
@@ -259,7 +264,7 @@ Updates apply to new sessions; in a running session, run `/reload-plugins`. Run 
 
 From inside a session you can do the same with `/plugin`: on the **Marketplaces** tab, select `vocdoni` and choose **Update marketplace** to update every plugin you installed from it, or **Enable auto-update** to have Claude Code update them in the background at the start of each session.
 
-A plugin only updates when its `version` changes, so an unreleased change on `main` does not reach installed users until the plugin is released (see [Releasing](./CONTRIBUTING.md#releasing)). `davinci-sdk` declares no version, so Claude Code follows the commits of [vocdoni/davinci-sdk][davinci-sdk] instead.
+A plugin only updates when its `version` changes, so an unreleased change on `main` does not reach installed users until the plugin is released (see [Releasing](./CONTRIBUTING.md#releasing)). `davinci-sdk` and `vocdoni-sequencer` declare no version, so Claude Code follows the commits of [vocdoni/davinci-sdk][davinci-sdk] and [vocdoni/vocdoni-sequencer][sequencer] instead.
 
 #### A skill or hook is not loading
 
@@ -276,7 +281,7 @@ npx @vocdoni/skills@latest install --force                        # everything
 npx @vocdoni/skills@latest install --plugin agentic-dev --force   # one plugin
 ```
 
-Pin `@latest`, or npx may reuse an older cached copy of the CLI. Remote plugins such as `vocdoni-integrator-sdk` and `davinci-sdk` are re-fetched on every run unless you pass `--offline`.
+Pin `@latest`, or npx may reuse an older cached copy of the CLI. Remote plugins such as `vocdoni-integrator-sdk`, `davinci-sdk` and `vocdoni-sequencer` are re-fetched on every run unless you pass `--offline`.
 
 Installed with `--symlink` from a checkout? `git pull` in that checkout is enough; the links already point at the updated files. Remote plugins are the exception: their links point into the CLI's cache (`~/.cache/vocdoni-skills/<name>/`), which `git pull` never touches, so re-run `install` (without `--offline`) to refresh it. And a `davinci-sdk` link into `plugins/davinci-sdk/` breaks once that directory is gone, so reinstall it from the checkout with `node bin/install.js install --plugin davinci-sdk --symlink --force`.
 
@@ -296,8 +301,6 @@ Copy the skill directories again over the old ones, or `git pull` if you symlink
 │   │   ├── .claude-plugin/plugin.json
 │   │   └── skills/<skill>/SKILL.md
 │   ├── vocdoni-sdk/                    # legacy
-│   │   └── …
-│   ├── vocdoni-sequencer/
 │   │   └── …
 │   ├── vocdoni-internal-oauth/
 │   │   └── …
@@ -319,7 +322,7 @@ Copy the skill directories again over the old ones, or `git pull` if you symlink
 └── LICENSE                             # AGPL-3.0-or-later
 ```
 
-`vocdoni-integrator-sdk` and `davinci-sdk` have no directory here — both are remote plugins whose `source` in `marketplace.json` points at [vocdoni/vocdoni-integrator-sdk][integrator-sdk] and [vocdoni/davinci-sdk][davinci-sdk].
+`vocdoni-integrator-sdk`, `davinci-sdk` and `vocdoni-sequencer` have no directory here — all three are remote plugins whose `source` in `marketplace.json` points at [vocdoni/vocdoni-integrator-sdk][integrator-sdk], [vocdoni/davinci-sdk][davinci-sdk] and [vocdoni/vocdoni-sequencer][sequencer].
 
 ---
 
@@ -336,6 +339,7 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for the skill format, naming rules, and
 [sdk]: https://github.com/vocdoni/vocdoni-sdk
 [davinci-sdk]: https://github.com/vocdoni/davinci-sdk
 [integrator-sdk]: https://github.com/vocdoni/vocdoni-integrator-sdk
+[sequencer]: https://github.com/vocdoni/vocdoni-sequencer
 [oauth]: https://github.com/vocdoni/oauth
 [vocdoni]: https://vocdoni.io
 [pi]: https://www.npmjs.com/package/@earendil-works/pi-coding-agent
