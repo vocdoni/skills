@@ -14,7 +14,7 @@ description: Legacy. Use this skill when maintaining existing code that uses the
 > - **`@vocdoni/sdk` 0.8.3 and older break on paginated and count calls.** They call
 >   `/accounts/page/`, `/accounts/count`, `/elections/page/{page}`, `/elections/{id}/votes/count`,
 >   `/chain/transactions/page/` and similar, which now answer 410 (code 4067). 0.9.0 and newer use
->   `?page=` queries: upgrade. The full list is in the [[vocdoni-sequencer]] skill's
+>   `?page=` queries: upgrade. The full list, with replacements, is in
 >   `references/removed-routes.md`.
 > - **Anonymous (ZK) voting** is rejected at election creation; the SIK and circuit routes return 410.
 > - **Census3** is shut down, so `VocdoniCensus3Client`, `TokenCensus` and `StrategyCensus` fail.
