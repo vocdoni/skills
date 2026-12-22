@@ -13,7 +13,8 @@
 //   - a plugin under plugins/ is missing from marketplace.json (the npx CLI
 //     would ship it, Claude Code would not see it);
 //   - a SKILL.md has a `name` that differs from its directory, or a missing or
-//     over-long (> 1024 chars) `description`.
+//     over-long (> 1024 chars) `description`, or an unquoted value of either that
+//     is not valid YAML (strict parsers such as `npx skills` drop the skill).
 //
 // `node bin/install.js list` is not enough here: it skips broken plugins
 // silently and always exits 0.
@@ -91,6 +92,9 @@ for (const file of skillFiles) {
     const m = new RegExp(`^${key}:[ \\t]*(.*)$`, 'm').exec(fm[1]);
     return m ? m[1].trim().replace(/^(["'])(.*)\1$/, '$2') : '';
   };
+  for (const [, key, value] of fm[1].matchAll(/^(name|description):[ \t]+([^"'\s].*)$/gm)) {
+    if (/:\s|:$|\s#/.test(value)) fail(`${file}: quote ${key}, a plain YAML value cannot contain ": " or " #"`);
+  }
   const dirName = path.basename(path.dirname(file));
   const name = field('name');
   const description = field('description');
