@@ -315,6 +315,7 @@ function fakeGit() {
   writeFile(
     path.join(bin, 'git'),
     `#!/bin/sh
+if [ "$1" = config ]; then [ -n "$FAKE_SSH_CMD" ] && echo "$FAKE_SSH_CMD"; [ -n "$FAKE_SSH_CMD" ]; exit; fi
 echo "$* | prompt=$GIT_TERMINAL_PROMPT ssh=$GIT_SSH_COMMAND" >> "${log}"
 for a in "$@"; do
   case "$a" in
@@ -358,7 +359,21 @@ describe('fetchRemotePlugin', () => {
     const [https, ssh] = calls();
     assert.match(https, /^clone .* https:\/\/github\.com\/vocdoni\/ssh-only\.git /);
     assert.match(ssh, /^clone .* git@github\.com:vocdoni\/ssh-only\.git /);
-    assert.match(ssh, /prompt=0 ssh=.*-o BatchMode=yes/);
+    assert.match(ssh, /prompt=0 ssh=.*-o BatchMode=yes -o ConnectTimeout=10/);
+  });
+
+  test('the SSH retry keeps the core.sshCommand from git config', () => {
+    withGit('https');
+    process.env.FAKE_SSH_CMD = 'ssh -i ~/.ssh/id_work';
+    const savedCmd = process.env.GIT_SSH_COMMAND;
+    delete process.env.GIT_SSH_COMMAND;
+    try {
+      fetchRemotePlugin(entry('custom-key'), false);
+    } finally {
+      delete process.env.FAKE_SSH_CMD;
+      if (savedCmd !== undefined) process.env.GIT_SSH_COMMAND = savedCmd;
+    }
+    assert.match(calls()[1], /ssh=ssh -i ~\/\.ssh\/id_work -o BatchMode=yes/);
   });
 
   test('a cached clone fetches over SSH and points origin at it', () => {

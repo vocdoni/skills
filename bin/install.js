@@ -242,6 +242,16 @@ function isRemoteSource(source) {
   return resolveRemoteSource(source) !== null;
 }
 
+// The ssh command git would use on its own. Setting GIT_SSH_COMMAND overrides
+// core.sshCommand and GIT_SSH, so carry those over to keep a custom key working.
+function userSshCommand() {
+  if (process.env.GIT_SSH_COMMAND) return process.env.GIT_SSH_COMMAND;
+  const r = spawnSync('git', ['config', '--get', 'core.sshCommand'], { encoding: 'utf8', cwd: os.tmpdir() });
+  if (r.status === 0 && r.stdout.trim()) return r.stdout.trim();
+  if (process.env.GIT_SSH) return `'${process.env.GIT_SSH.replace(/'/g, "'\\''")}'`;
+  return 'ssh';
+}
+
 // Clone or update a remote repo into the cache, trying each URL in order and
 // pointing origin at the first that works. Returns the local path.
 // A pinned ref/sha is checked out after fetching; unpinned clones track the
@@ -256,7 +266,7 @@ function cloneOrPullRepo(name, urls, ref) {
     GIT_TERMINAL_PROMPT: '0',
     GCM_INTERACTIVE: 'never',
     GIT_ASKPASS: 'false',
-    GIT_SSH_COMMAND: `${process.env.GIT_SSH_COMMAND || 'ssh'} -o BatchMode=yes`,
+    GIT_SSH_COMMAND: `${userSshCommand()} -o BatchMode=yes -o ConnectTimeout=10`,
   };
   const git = (args) => spawnSync('git', args, { encoding: 'utf8', env });
   const cached = fs.existsSync(path.join(dest, '.git'));
