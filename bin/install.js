@@ -242,9 +242,11 @@ function isRemoteSource(source) {
 // default branch and are fast-forwarded on later runs.
 function cloneOrPullRepo(name, url, ref) {
   const dest = path.join(CACHE_DIR, name);
-  // A private repo without stored credentials would otherwise stop on a tty
-  // username prompt; failing lets fetchRemotePlugin warn and skip it.
-  const opts = { encoding: 'utf8', env: { ...process.env, GIT_TERMINAL_PROMPT: '0', GCM_INTERACTIVE: 'never' } };
+  // A private repo without stored credentials would otherwise wait on a tty
+  // prompt or an askpass dialog (GIT_ASKPASS overrides core.askPass and
+  // SSH_ASKPASS); failing lets fetchRemotePlugin warn and skip it.
+  const env = { ...process.env, GIT_TERMINAL_PROMPT: '0', GCM_INTERACTIVE: 'never', GIT_ASKPASS: 'false' };
+  const opts = { encoding: 'utf8', env };
   if (fs.existsSync(path.join(dest, '.git'))) {
     // Fetch the manifest URL, not the stored `origin`. A cache cloned before an
     // upstream rename keeps pointing at the old URL, so a corrected `source` in
