@@ -4,8 +4,9 @@ name: Install
 ## missing. It is the only workflow that fetches remote plugins; ci.yml stays offline.
 ##
 ## vocdoni-sequencer is private and is read with a read-only deploy key in the
-## VOCDONI_SEQUENCER_DEPLOY_KEY secret. Runs without the secret (fork and Dependabot
-## PRs) pass with a "Private plugin not tested" warning instead of failing.
+## VOCDONI_SEQUENCER_DEPLOY_KEY secret. Without the secret, pull requests (forks and
+## Dependabot never get it) pass with a "Private plugin not tested" warning; every
+## other run fails.
 ##
 ## Claude Code is installed unpinned on purpose: the check exists to say whether
 ## today's Claude Code accepts the marketplace. Neither job is a required check.

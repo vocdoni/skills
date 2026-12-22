@@ -13,8 +13,8 @@
 //   from `plugin list --json` or its installPath does not validate.
 //
 // --private <plugin> names a remote entry in a private repo, read with the deploy key
-// in PRIVATE_PLUGINS_SSH_KEY. Without a key (fork and Dependabot PRs get no secret) it
-// is reported as NOT TESTED and does not fail. With a key it is required like any other.
+// in PRIVATE_PLUGINS_SSH_KEY. Without a key it is reported as NOT TESTED on pull requests
+// (forks and Dependabot get no secret) and local runs, and fails on any other CI event.
 //
 // In claude mode GIT_SSH_COMMAND goes only to a private plugin's calls: with it set,
 // Claude Code clones public repos over SSH too.
@@ -28,7 +28,17 @@ const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..',
 // Pinned host key, so ssh never trusts a first-seen key on a CI runner.
 const KNOWN_HOSTS =
   'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl';
-const SECRET_ENV = ['PRIVATE_PLUGINS_SSH_KEY', 'ANTHROPIC_API_KEY', 'CLAUDE_CODE_OAUTH_TOKEN'];
+const SECRET_ENV = [
+  'PRIVATE_PLUGINS_SSH_KEY',
+  'ANTHROPIC_API_KEY',
+  'ANTHROPIC_AUTH_TOKEN',
+  'CLAUDE_CODE_OAUTH_TOKEN',
+  'GH_TOKEN',
+  'GITHUB_TOKEN',
+  'NPM_TOKEN',
+];
+// Elsewhere in CI the secret must exist, so a deleted or renamed one has to fail.
+const KEY_OPTIONAL = [undefined, 'pull_request'].includes(process.env.GITHUB_EVENT_NAME);
 // A stalled prompt or clone would otherwise hang the job until its own timeout.
 const CLAUDE_TIMEOUT_MS = 180_000;
 
@@ -290,13 +300,13 @@ async function main() {
         echo(r);
         this.errors.push(`${label} failed: ${reason(r)}`);
       },
-      // A private plugin that is not installed is expected only when there is no key.
       absent(entry, detail) {
-        if (privateNames.includes(entry.name) && !sshEnv) {
-          this.results.push({ name: entry.name, status: 'NOT TESTED', detail });
-        } else {
-          this.results.push({ name: entry.name, status: 'MISSING', detail });
-        }
+        const noKey = privateNames.includes(entry.name) && !sshEnv;
+        this.results.push({
+          name: entry.name,
+          status: noKey && KEY_OPTIONAL ? 'NOT TESTED' : 'MISSING',
+          detail: noKey ? `${detail} (no deploy key in PRIVATE_PLUGINS_SSH_KEY)` : detail,
+        });
       },
     };
 
