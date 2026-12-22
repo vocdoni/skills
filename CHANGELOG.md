@@ -1,5 +1,19 @@
 # @vocdoni/skills
 
+## 0.9.0
+
+### Minor Changes
+
+- [#111](https://github.com/vocdoni/skills/pull/111) [`059b170`](https://github.com/vocdoni/skills/commit/059b170d92d7bde1d88acf1a28bfdc0492f603ba) Thanks [@elboletaire](https://github.com/elboletaire)! - `vocdoni-contributing` 0.9.0: a new "Merging" rule makes the agent read a PR's commits before merging and pick the method, saying which and why: squash by default, with the PR title as a conventional-commit subject; rebase-merge, after folding fix-ups into the commits they fix, when the commits are steps worth keeping; a merge commit for a PR between long-lived branches. Subagents leave merging to the delegating session. The commands the rules name move to `commands.md`, which the hooks point to instead of injecting, so the injected body has room again.
+
+- [#113](https://github.com/vocdoni/skills/pull/113) [`672e1df`](https://github.com/vocdoni/skills/commit/672e1df71839d94c04c5ff16a68cd5f1e375c29f) Thanks [@elboletaire](https://github.com/elboletaire)! - `vocdoni-contributing` 0.10.0: after pushing fixes for a review, the agent re-requests a review from each reviewer whose review it addressed, unless the user asks it to hold off or the reviewer is a bot that reruns on every push. `commands.md` gains the commands: `gh pr edit N --add-reviewer`, and on GitLab the `/request_review` quick action posted as a note.
+
+- [#119](https://github.com/vocdoni/skills/pull/119) [`b351cc7`](https://github.com/vocdoni/skills/commit/b351cc7c21bbe6ccca66791e7dd77f0c368b72c8) Thanks [@elboletaire](https://github.com/elboletaire)! - `vocdoni-internal-oauth` is now a remote plugin sourced from `vocdoni/oauth`, where the skill lives next to the code it documents; the copy under `plugins/` is removed. The marketplace entry carries no `version` and is AGPL-3.0-only, matching that repo.
+
+- [#120](https://github.com/vocdoni/skills/pull/120) [`70cea97`](https://github.com/vocdoni/skills/commit/70cea97c6c186dc6d7e442f7dee6a5d8712879a9) Thanks [@elboletaire](https://github.com/elboletaire)! - `vocdoni-sequencer` is now a remote plugin: the skill moved to the private [vocdoni/vocdoni-sequencer](https://github.com/vocdoni/vocdoni-sequencer) repo, next to the code it documents, and the npx CLI fetches it from there. Installing it needs read access to that repo. Its license is now LGPL-3.0-only and it declares no version, so Claude Code follows that repo's commits.
+  
+  `vocdoni-sdk` 0.3.1 ships the list of removed `/v2` routes and their replacements as `references/removed-routes.md`, so integrators keep it without access to the sequencer repo. The npx CLI no longer stops on a git credential, askpass or ssh prompt when it cannot read a remote plugin: it warns, says how to get access, and skips it. A `github` source that HTTPS cannot read is retried over SSH, so a GitHub SSH key is enough.
+
 ## 0.8.0
 
 ### Minor Changes
