@@ -114,7 +114,9 @@ function readSkillMeta(skillDir) {
     if (!m) return meta;
     for (const line of m[1].split(/\r?\n/)) {
       const kv = line.match(/^(name|description):\s*(.*)$/);
-      if (kv) meta[kv[1]] = kv[2].replace(/^['"]|['"]$/g, '');
+      if (!kv) continue;
+      const value = kv[2].replace(/^['"]|['"]$/g, '');
+      meta[kv[1]] = kv[2].startsWith("'") ? value.replace(/''/g, "'") : value;
     }
   } catch (_) { /* ignore */ }
   return meta;
