@@ -83,7 +83,10 @@ Tooling we use internally for our own development workflow. Nothing stops you fr
 | ------------------- | -------------- |
 | `vocdoni-sequencer` | `vocdoni-sequencer` (`voconed`), the single-node Vochain behind saas-backend that replaced `vocdoni-node`: what changed for consumers of the `/v2` API (removed routes, no anonymous voting or Census3, ballots validated at submission), running it locally with Postgres, and why it has nothing to do with the Davinci sequencer. |
 
-This is a **remote plugin** in a **private** repo: the skill lives in [vocdoni/vocdoni-sequencer][sequencer], so installing it needs read access to that repo. Claude Code clones it over SSH when your key works, else HTTPS; the npx CLI always uses HTTPS, so it needs a stored HTTPS credential (for example `gh auth login` then `gh auth setup-git`) and skips the plugin with a warning without one. The npx CLI clones (or pulls) it on demand — pass `--offline` to skip fetching and use the cached clone.
+This is a **remote plugin** in a **private** repo: the skill lives in [vocdoni/vocdoni-sequencer][sequencer], so installing it needs read access to that repo and a stored git credential, either an HTTPS one (`gh auth login && gh auth setup-git`) or a GitHub SSH key.
+
+- **Claude Code:** `claude plugin install` from a shell tries SSH and falls back to HTTPS. `/plugin` inside a session does not fall back, so without an SSH key start Claude Code with `CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1`.
+- **npx CLI:** clones (or pulls) it on demand, over HTTPS first and then SSH, and never prompts: without access it warns and skips the plugin. Pass `--offline` to skip fetching and use the cached clone.
 
 ### 🔑 `vocdoni-internal-oauth` — staff sign-in for internal tools
 
