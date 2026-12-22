@@ -94,6 +94,8 @@ This is a **remote plugin** in a **private** repo: the skill lives in [vocdoni/v
 | ------------------------ | -------------- |
 | `vocdoni-internal-oauth` | Add Google sign-in for `@vocdoni.org` accounts to an existing internal web tool through the central OpenID Connect provider at `oauth.vocdoni.org`: register the tool as a client in [vocdoni/oauth][oauth], wire the Go kit (`vocauth`) or the Node/TypeScript kit (`@vocdoni/oauth`, Express and Fetch-API frameworks), use any OIDC library or oauth2-proxy for other stacks, develop locally against the dev provider, migrate away from a shared password, rotate cookie keys and troubleshoot. |
 
+This is a **remote plugin**: the skill lives in the [oauth repo][oauth], next to the code it documents, and is cloned (or pulled) on demand by the npx CLI — pass `--offline` to skip fetching and use the cached clone.
+
 ### 🎨 `vocdoni-ui-style` — Vocdoni look and feel
 
 | Skill              | What it covers |
@@ -302,8 +304,6 @@ Copy the skill directories again over the old ones, or `git pull` if you symlink
 │   │   └── skills/<skill>/SKILL.md
 │   ├── vocdoni-sdk/                    # legacy
 │   │   └── …
-│   ├── vocdoni-internal-oauth/
-│   │   └── …
 │   ├── vocdoni-ui-style/              # skill + tokens, components, logos, examples
 │   │   └── …
 │   ├── agentic-dev/                    # skill + SessionStart hook (hooks/)
@@ -322,7 +322,7 @@ Copy the skill directories again over the old ones, or `git pull` if you symlink
 └── LICENSE                             # AGPL-3.0-or-later
 ```
 
-`vocdoni-integrator-sdk`, `davinci-sdk` and `vocdoni-sequencer` have no directory here — all three are remote plugins whose `source` in `marketplace.json` points at [vocdoni/vocdoni-integrator-sdk][integrator-sdk], [vocdoni/davinci-sdk][davinci-sdk] and [vocdoni/vocdoni-sequencer][sequencer].
+`vocdoni-integrator-sdk`, `davinci-sdk`, `vocdoni-sequencer` and `vocdoni-internal-oauth` have no directory here — all four are remote plugins whose `source` in `marketplace.json` points at [vocdoni/vocdoni-integrator-sdk][integrator-sdk], [vocdoni/davinci-sdk][davinci-sdk], [vocdoni/vocdoni-sequencer][sequencer] and [vocdoni/oauth][oauth].
 
 ---
 
