@@ -242,6 +242,9 @@ function isRemoteSource(source) {
 // default branch and are fast-forwarded on later runs.
 function cloneOrPullRepo(name, url, ref) {
   const dest = path.join(CACHE_DIR, name);
+  // A private repo without stored credentials would otherwise stop on a tty
+  // username prompt; failing lets fetchRemotePlugin warn and skip it.
+  const opts = { encoding: 'utf8', env: { ...process.env, GIT_TERMINAL_PROMPT: '0', GCM_INTERACTIVE: 'never' } };
   if (fs.existsSync(path.join(dest, '.git'))) {
     // Fetch the manifest URL, not the stored `origin`. A cache cloned before an
     // upstream rename keeps pointing at the old URL, so a corrected `source` in
@@ -249,21 +252,21 @@ function cloneOrPullRepo(name, url, ref) {
     // keep relying on the host's rename redirect, which dies the moment someone
     // claims the old name. Re-point origin too (best effort) so the cache's own
     // state matches the manifest and stays inspectable.
-    spawnSync('git', ['-C', dest, 'remote', 'set-url', 'origin', url], { encoding: 'utf8' });
-    const r = spawnSync('git', ['-C', dest, 'fetch', '--quiet', '--depth', '1', url, ref || 'HEAD'], { encoding: 'utf8' });
+    spawnSync('git', ['-C', dest, 'remote', 'set-url', 'origin', url], opts);
+    const r = spawnSync('git', ['-C', dest, 'fetch', '--quiet', '--depth', '1', url, ref || 'HEAD'], opts);
     if (r.status !== 0) throw new Error(`git fetch failed for ${name}: ${r.stderr || r.stdout}`);
     // Hard reset rather than merge: this is a cache we own, and a depth-1 fetch
     // re-shallows at the new tip, so old and new histories share no ancestor —
     // a merge fails with "refusing to merge unrelated histories" the moment the
     // remote advances. Reset also survives force-pushes and rebases upstream.
-    const up = spawnSync('git', ['-C', dest, 'reset', '--hard', '--quiet', 'FETCH_HEAD'], { encoding: 'utf8' });
+    const up = spawnSync('git', ['-C', dest, 'reset', '--hard', '--quiet', 'FETCH_HEAD'], opts);
     if (up.status !== 0) throw new Error(`git update failed for ${name}: ${up.stderr || up.stdout}`);
   } else {
     fs.mkdirSync(dest, { recursive: true });
     const args = ['clone', '--depth', '1', '--quiet'];
     if (ref) args.push('--branch', ref);
     args.push(url, dest);
-    const r = spawnSync('git', args, { encoding: 'utf8' });
+    const r = spawnSync('git', args, opts);
     if (r.status !== 0) throw new Error(`git clone failed for ${name}: ${r.stderr || r.stdout}`);
   }
   return dest;
