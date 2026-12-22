@@ -24,6 +24,7 @@ const {
   skillsFromManifest,
   resolveRemoteSource,
   isRemoteSource,
+  fetchRemotePlugin,
   resolvePluginName,
   discoverPlugins,
 } = require(BIN);
@@ -239,6 +240,7 @@ describe('resolveRemoteSource and isRemoteSource', () => {
     const source = { source: 'github', repo: 'vocdoni/some-plugin', ref: 'v1.2.0' };
     assert.deepEqual(resolveRemoteSource(source), {
       url: 'https://github.com/vocdoni/some-plugin.git',
+      sshUrl: 'git@github.com:vocdoni/some-plugin.git',
       ref: 'v1.2.0',
       subdir: null,
     });
@@ -303,6 +305,91 @@ describe('resolveRemoteSource and isRemoteSource', () => {
     assert.equal(resolveRemoteSource(null), null);
     assert.equal(isRemoteSource(undefined), false);
   });
+});
+
+// A fake `git` on PATH: it logs each call with the prompt-related env, fails
+// for the URL schemes listed in FAKE_GIT_REJECT, and makes a clone a plugin.
+function fakeGit() {
+  const bin = tmpDir('fake-git');
+  const log = path.join(bin, 'calls.log');
+  writeFile(
+    path.join(bin, 'git'),
+    `#!/bin/sh
+echo "$* | prompt=$GIT_TERMINAL_PROMPT ssh=$GIT_SSH_COMMAND" >> "${log}"
+for a in "$@"; do
+  case "$a" in
+    https://*) case "$FAKE_GIT_REJECT" in *https*) echo "denied $a" >&2; exit 128;; esac;;
+    git@*) case "$FAKE_GIT_REJECT" in *ssh*) echo "denied $a" >&2; exit 128;; esac;;
+  esac
+done
+if [ "$1" = clone ]; then
+  for dest; do :; done
+  mkdir -p "$dest/.git" "$dest/.claude-plugin" "$dest/skills/fake"
+  echo '{"name":"fake"}' > "$dest/.claude-plugin/plugin.json"
+  printf -- '---\\nname: fake\\ndescription: Fake.\\n---\\n' > "$dest/skills/fake/SKILL.md"
+fi
+exit 0
+`,
+  );
+  fs.chmodSync(path.join(bin, 'git'), 0o755);
+  return { bin, calls: () => fs.readFileSync(log, 'utf8').trim().split('\n') };
+}
+
+describe('fetchRemotePlugin', () => {
+  const saved = { PATH: process.env.PATH, FAKE_GIT_REJECT: process.env.FAKE_GIT_REJECT };
+  let calls;
+  const withGit = (reject) => {
+    const g = fakeGit();
+    process.env.PATH = `${g.bin}${path.delimiter}${saved.PATH}`;
+    process.env.FAKE_GIT_REJECT = reject;
+    calls = g.calls;
+  };
+  after(() => {
+    process.env.PATH = saved.PATH;
+    if (saved.FAKE_GIT_REJECT === undefined) delete process.env.FAKE_GIT_REJECT;
+    else process.env.FAKE_GIT_REJECT = saved.FAKE_GIT_REJECT;
+  });
+  const entry = (name) => ({ name, source: { source: 'github', repo: `vocdoni/${name}` } });
+
+  test('a github source falls back to SSH when HTTPS is refused, with prompts off', () => {
+    withGit('https');
+    const plugin = fetchRemotePlugin(entry('ssh-only'), false);
+    assert.deepEqual(plugin.skills.map((s) => s.name), ['fake']);
+    const [https, ssh] = calls();
+    assert.match(https, /^clone .* https:\/\/github\.com\/vocdoni\/ssh-only\.git /);
+    assert.match(ssh, /^clone .* git@github\.com:vocdoni\/ssh-only\.git /);
+    assert.match(ssh, /prompt=0 ssh=.*-o BatchMode=yes/);
+  });
+
+  test('a cached clone fetches over SSH and points origin at it', () => {
+    withGit('');
+    fetchRemotePlugin(entry('cached'), false);
+    withGit('https');
+    fetchRemotePlugin(entry('cached'), false);
+    const c = calls();
+    assert.match(c[1], /^-C .* fetch .* git@github\.com:vocdoni\/cached\.git /);
+    assert.match(c[2], /^-C .* remote set-url origin git@github\.com:vocdoni\/cached\.git /);
+  });
+
+  test('a url source is not retried over SSH', () => {
+    withGit('https');
+    const e = { name: 'gitlab', source: { source: 'url', url: 'https://gitlab.com/a/b.git' } };
+    assert.throws(() => fetchRemotePlugin(e, false), /git clone failed for gitlab/);
+    assert.equal(calls().length, 1);
+  });
+});
+
+test('the CLI only warns, with an access hint, when every URL is refused', () => {
+  const g = fakeGit();
+  const home = tmpDir('home');
+  const r = spawnSync(process.execPath, [BIN, 'list'], {
+    encoding: 'utf8',
+    env: { ...process.env, HOME: home, USERPROFILE: home, PATH: `${g.bin}${path.delimiter}${process.env.PATH}`, FAKE_GIT_REJECT: 'https ssh' },
+  });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stderr, /could not fetch remote plugin vocdoni-sequencer:[\s\S]*git@github\.com:vocdoni\/vocdoni-sequencer\.git/);
+  assert.match(r.stderr, /needs read access/);
+  assert.match(r.stdout, /vocdoni-go/);
 });
 
 describe('resolvePluginName', () => {

@@ -200,7 +200,7 @@ function skillsFromManifest(manifest, rootDir) {
 // or null for local paths. Mirrors the source types Claude Code accepts, so one
 // marketplace.json entry serves both consumers:
 //
-//   { "source": "github",     "repo": "owner/repo", "ref"?, "sha"? }
+//   { "source": "github",     "repo": "owner/repo", "ref"?, "sha"? }  (+ sshUrl fallback)
 //   { "source": "url",        "url": "https://…",   "ref"?, "sha"? }
 //   { "source": "git-subdir", "url": "https://…", "path": "sub/dir", "ref"? }
 //
@@ -220,7 +220,12 @@ function resolveRemoteSource(source) {
   switch (source.source) {
     case 'github':
       if (!source.repo) return null;
-      return { url: `https://github.com/${source.repo}.git`, ref, subdir: null };
+      return {
+        url: `https://github.com/${source.repo}.git`,
+        sshUrl: `git@github.com:${source.repo}.git`,
+        ref,
+        subdir: null,
+      };
     case 'url':
     case 'git':
       if (!source.url) return null;
@@ -237,41 +242,55 @@ function isRemoteSource(source) {
   return resolveRemoteSource(source) !== null;
 }
 
-// Clone or update a remote repo into the cache. Returns the local path.
+// Clone or update a remote repo into the cache, trying each URL in order and
+// pointing origin at the first that works. Returns the local path.
 // A pinned ref/sha is checked out after fetching; unpinned clones track the
 // default branch and are fast-forwarded on later runs.
-function cloneOrPullRepo(name, url, ref) {
+function cloneOrPullRepo(name, urls, ref) {
   const dest = path.join(CACHE_DIR, name);
-  // A private repo without stored credentials would otherwise wait on a tty
-  // prompt or an askpass dialog (GIT_ASKPASS overrides core.askPass and
-  // SSH_ASKPASS); failing lets fetchRemotePlugin warn and skip it.
-  const env = { ...process.env, GIT_TERMINAL_PROMPT: '0', GCM_INTERACTIVE: 'never', GIT_ASKPASS: 'false' };
-  const opts = { encoding: 'utf8', env };
-  if (fs.existsSync(path.join(dest, '.git'))) {
-    // Fetch the manifest URL, not the stored `origin`. A cache cloned before an
-    // upstream rename keeps pointing at the old URL, so a corrected `source` in
-    // marketplace.json would never reach existing users — they would silently
-    // keep relying on the host's rename redirect, which dies the moment someone
-    // claims the old name. Re-point origin too (best effort) so the cache's own
-    // state matches the manifest and stays inspectable.
-    spawnSync('git', ['-C', dest, 'remote', 'set-url', 'origin', url], opts);
-    const r = spawnSync('git', ['-C', dest, 'fetch', '--quiet', '--depth', '1', url, ref || 'HEAD'], opts);
-    if (r.status !== 0) throw new Error(`git fetch failed for ${name}: ${r.stderr || r.stdout}`);
-    // Hard reset rather than merge: this is a cache we own, and a depth-1 fetch
-    // re-shallows at the new tip, so old and new histories share no ancestor —
-    // a merge fails with "refusing to merge unrelated histories" the moment the
-    // remote advances. Reset also survives force-pushes and rebases upstream.
-    const up = spawnSync('git', ['-C', dest, 'reset', '--hard', '--quiet', 'FETCH_HEAD'], opts);
-    if (up.status !== 0) throw new Error(`git update failed for ${name}: ${up.stderr || up.stdout}`);
-  } else {
+  // A repo the user cannot read must fail rather than wait on a tty prompt, an
+  // askpass dialog (GIT_ASKPASS overrides core.askPass and SSH_ASKPASS) or ssh
+  // asking about a host key or passphrase. Stored credentials still apply.
+  const env = {
+    ...process.env,
+    GIT_TERMINAL_PROMPT: '0',
+    GCM_INTERACTIVE: 'never',
+    GIT_ASKPASS: 'false',
+    GIT_SSH_COMMAND: `${process.env.GIT_SSH_COMMAND || 'ssh'} -o BatchMode=yes`,
+  };
+  const git = (args) => spawnSync('git', args, { encoding: 'utf8', env });
+  const cached = fs.existsSync(path.join(dest, '.git'));
+  const errors = [];
+  for (const url of urls) {
+    if (cached) {
+      // Fetch the manifest URL, not the stored `origin`. A cache cloned before an
+      // upstream rename keeps pointing at the old URL, so a corrected `source` in
+      // marketplace.json would never reach existing users — they would silently
+      // keep relying on the host's rename redirect, which dies the moment someone
+      // claims the old name.
+      const r = git(['-C', dest, 'fetch', '--quiet', '--depth', '1', url, ref || 'HEAD']);
+      if (r.status !== 0) {
+        errors.push(`git fetch ${url}: ${(r.stderr || r.stdout).trim()}`);
+        continue;
+      }
+      git(['-C', dest, 'remote', 'set-url', 'origin', url]); // best effort
+      // Hard reset rather than merge: this is a cache we own, and a depth-1 fetch
+      // re-shallows at the new tip, so old and new histories share no ancestor —
+      // a merge fails with "refusing to merge unrelated histories" the moment the
+      // remote advances. Reset also survives force-pushes and rebases upstream.
+      const up = git(['-C', dest, 'reset', '--hard', '--quiet', 'FETCH_HEAD']);
+      if (up.status !== 0) throw new Error(`git update failed for ${name}: ${up.stderr || up.stdout}`);
+      return dest;
+    }
     fs.mkdirSync(dest, { recursive: true });
     const args = ['clone', '--depth', '1', '--quiet'];
     if (ref) args.push('--branch', ref);
     args.push(url, dest);
-    const r = spawnSync('git', args, opts);
-    if (r.status !== 0) throw new Error(`git clone failed for ${name}: ${r.stderr || r.stdout}`);
+    const r = git(args);
+    if (r.status === 0) return dest;
+    errors.push(`git clone ${url}: ${(r.stderr || r.stdout).trim()}`);
   }
-  return dest;
+  throw new Error(`${cached ? 'git fetch' : 'git clone'} failed for ${name}:\n    ${errors.join('\n    ')}`);
 }
 
 // Fetch a remote plugin entry, returning a plugin object or null on failure.
@@ -287,7 +306,8 @@ function fetchRemotePlugin(entry, offline) {
     if (!fs.existsSync(path.join(cached, '.git'))) return null;
     repoPath = cached;
   } else {
-    repoPath = cloneOrPullRepo(name, resolved.url, resolved.ref);
+    const urls = resolved.sshUrl ? [resolved.url, resolved.sshUrl] : [resolved.url];
+    repoPath = cloneOrPullRepo(name, urls, resolved.ref);
   }
 
   const localPath = resolved.subdir ? path.join(repoPath, resolved.subdir) : repoPath;
@@ -324,7 +344,12 @@ function discoverPlugins(offline) {
         if (plugin) out.push(plugin);
       } catch (err) {
         process.stderr.write(`Warning: could not fetch remote plugin ${entry.name}: ${err.message}\n`);
-        if (!offline) process.stderr.write('  (run with --offline to use cached version)\n');
+        if (!offline) {
+          process.stderr.write(
+            '  It needs read access to its repository: store a git credential (gh auth login && gh auth setup-git)\n' +
+              '  or add an SSH key to your account. Run with --offline to use a cached copy.\n',
+          );
+        }
       }
     }
   }
@@ -533,6 +558,7 @@ module.exports = {
   skillsFromManifest,
   resolveRemoteSource,
   isRemoteSource,
+  fetchRemotePlugin,
   resolvePluginName,
   discoverPlugins,
   main,
