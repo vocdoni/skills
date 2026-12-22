@@ -1,5 +1,15 @@
 # @vocdoni/skills
 
+## 0.10.0
+
+### Minor Changes
+
+- [#127](https://github.com/vocdoni/skills/pull/127) [`fc3289b`](https://github.com/vocdoni/skills/commit/fc3289b398b76cfc452049b5f07aea94736bef11) Thanks [@elboletaire](https://github.com/elboletaire)! - `vocdoni-sdk` is now a remote plugin sourced from `vocdoni/vocdoni-sdk`, where the skill lives next to the code it documents; the copy under `plugins/` is removed and the marketplace entry carries no `version`. The ballot protocol skill moves out of it into a new local plugin, `vocdoni-ballot-protocol` 0.1.0, which `vocdoni-sdk` declares as a dependency. The skill now says how `maxValue = 0` results (budget, quadratic) are stored: one column per option holding the summed amounts, not a histogram.
+
+### Patch Changes
+
+- [#124](https://github.com/vocdoni/skills/pull/124) [`0c0ff04`](https://github.com/vocdoni/skills/commit/0c0ff0475e7a91a80b71bc8efd8389540e9c6463) Thanks [@elboletaire](https://github.com/elboletaire)! - Quote the descriptions of `subagent-driven-development` and `vocdoni-ballot-protocol`, which were invalid YAML, so `npx skills add` no longer skips them. The CLI reads `''` in a single-quoted description as one apostrophe.
+
 ## 0.9.0
 
 ### Minor Changes
