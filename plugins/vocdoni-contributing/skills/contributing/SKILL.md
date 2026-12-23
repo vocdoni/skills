@@ -32,8 +32,8 @@ Each PR, or stack of PRs, closes the issue it tracks, plus any others it resolve
 
 A change can leave the developer docs, an SDK or an app out of date. A suggestion in the chat gets lost, so agree each follow-up with the user before opening the PR and open its PR, or an issue:
 
-- **Name it in the PR body,** one per line: `Docs: vocdoni/vocdoni-docs#N` (a PR) or `Docs: none, <reason>` when an API or SDK change is visible to integrators, `Follow-up: OWNER/REPO#N` for the rest. The follow-up names this PR back; the lines are in [commands.md](commands.md#link-follow-ups).
-- **When you report the PR ready, merge it or find it merged,** check each one and tell the user which are still open and what each waits for. They never block the merge.
+- **Name it in the PR body,** one per line. A change integrators can see takes `Docs: vocdoni/vocdoni-docs#N` (a PR) or `Docs: none, <reason>`; any other follow-up, `Follow-up: OWNER/REPO#N`. Then name this PR in the follow-up ([commands.md](commands.md#link-follow-ups)).
+- **When you report the PR ready, merge it or find it merged,** tell the user which follow-ups are open or unpublished and what each waits for, and whether a line is missing. An open follow-up never blocks the merge.
 
 ## Pull requests
 
@@ -55,9 +55,9 @@ A BLOCKED PR doesn't say why. Before changing the branch, read the base branch r
 
 ## Several PRs: stack them
 
-When an issue takes several PRs in one repository, stack them: the first PR targets the base branch (`main`, `develop`) and each later one targets the branch of the PR before it, not the base branch, where each would repeat the others' changes. Keep each PR to one reviewable step and link each to the stack's issue. The issue closes with the first PR that reaches the default branch, so merge the stack in one go, as [commands.md](commands.md#stack-prs) says.
+When an issue takes several PRs in one repository, stack them: the first PR targets the base branch (`main`, `develop`) and each later one targets the branch of the PR before it, not the base branch, where each would repeat the others' changes. Keep each PR to one reviewable step and link each to the stack's issue. The issue closes with the first PR that reaches the default branch, so merge the stack in one go or, when [Merging](#merging) picks different methods, bottom up with only the top PR linked.
 
-On GitHub, manage the stack with the `gh stack` extension (`gh extension install github/gh-stack`) rather than chaining bases by hand; the commands are in [commands.md](commands.md#stack-prs). `gh stack merge` merges every PR up to the one you pick in one all-or-nothing operation. Without the extension, or on GitLab, chain the bases by hand, as in commands.md.
+On GitHub, manage the stack with the `gh stack` extension (`gh extension install github/gh-stack`) rather than chaining bases by hand; the commands are in [commands.md](commands.md#stack-prs). Without the extension, or on GitLab, chain the bases by hand, as in commands.md.
 
 ## Epics: wire the issues
 
