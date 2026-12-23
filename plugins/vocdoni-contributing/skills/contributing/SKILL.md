@@ -50,17 +50,18 @@ A BLOCKED PR doesn't say why. Before changing the branch, read the base branch r
 
 When an issue takes several PRs in one repository, stack them: the first PR targets the base branch (`main`, `develop`) and each later one targets the branch of the PR before it. Don't open them all against the base branch: they repeat each other's changes and every merge forces a rebase of the rest. Keep each PR to one reviewable step and link each to the stack's issue. The issue closes with the first PR that reaches the default branch, so merge the stack in one go (`gh stack merge` on its top PR), naming one method for the whole stack when [Merging](#merging) picks the same one for every PR. When it picks different ones, merge bottom up with `gh pr merge` instead, each PR by its own method, and link only the top PR.
 
-On GitHub, manage the stack with the `gh stack` extension (`gh extension install github/gh-stack`) rather than chaining bases by hand; the commands are in [commands.md](commands.md#stack-prs). `gh stack merge` merges every PR up to the one you pick in one all-or-nothing operation. To turn branches already open against the base branch into a stack, `gh stack init --base <base> <branch>...` adopts them bottom to top; then `gh stack rebase` and `gh stack submit`. Without the extension, or on GitLab, set each PR's base to the previous branch (`gh pr create --base <prev>`, `glab mr create --target-branch <prev>`) and merge from the bottom up, rebasing the rest after each merge (after a squash or a folded rebase-merge, with `--onto`, as in commands.md).
+On GitHub, manage the stack with the `gh stack` extension rather than chaining bases by hand; the commands are in [commands.md](commands.md#stack-prs). `gh stack merge` merges every PR up to the one you pick in one all-or-nothing operation. To turn branches already open against the base branch into a stack, `gh stack init --base <base> <branch>...` adopts them bottom to top; then `gh stack rebase` and `gh stack submit`. Without the extension, or on GitLab, set each PR's base to the previous branch (`gh pr create --base <prev>`, `glab mr create --target-branch <prev>`) and merge from the bottom up, rebasing the rest after each merge (after a squash or a folded rebase-merge, with `--onto`, as in commands.md).
 
 ## Epics: wire the issues
 
 An epic tracks one change across several PRs, often in several repositories. The host counts only what is wired, never what its body links:
 
 - **One sub-issue per repository (its PR or stack), opened there and attached directly to the epic.** The epic's progress counts only direct children, so don't nest sub-epics. A follow-up joins the epic, directly, only when the epic isn't done without it.
-- **Each PR closes its repository's sub-issue,** linked as in [Track the work in an issue](#track-the-work-in-an-issue).
-- **Label the epic, its sub-issues and their PRs `epic-<slug>`,** so a PR list filters by epic. Labels are per repository: create the same name and color in each repository the epic touches, and give each epic its own color.
-- **Mark "blocked by" only for a real dependency:** a piece that cannot be finished until another is merged or released (pinning a new proto version, adopting an SDK major). The order of releases towards production is not a blocker; say it in the epic body.
-- **A project board doesn't inherit sub-issues.** Add the epic; add a sub-issue only when that board needs it as its own card.
+- **Each PR closes its repository's sub-issue,** linked as [above](#track-the-work-in-an-issue).
+- **Label the epic, its sub-issues and their PRs `epic-<slug>`,** so a PR list filters by epic. Labels are per repository: create the same name and color in each one the epic touches, and give each epic its own color.
+- **Docs and QA are part of the epic:** an API change gets a `vocdoni/vocdoni.io` docs sub-issue and PR; a UI change, QA cases in its PR.
+- **Mark "blocked by" only for a real dependency:** a piece that cannot be finished until another is merged or released (pinning a new proto version, adopting an SDK major). Release order is not a blocker; say it in the epic body.
+- **A project board doesn't inherit sub-issues:** add the epic, and a sub-issue only when the board needs its own card.
 
 The REST calls are in [commands.md](commands.md#wire-an-epic).
 
