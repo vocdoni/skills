@@ -58,6 +58,33 @@ gh api graphql -F issue=I_xxx -F pr=PR_xxx -f query='
   mutation($issue:ID!,$pr:ID!){addCloseIssueReferences(input:{issueId:$issue,pullRequestIds:[$pr]}){issue{number}}}'
 ```
 
+## Link follow-ups
+
+Each line stands alone in a PR body, outside HTML comments. In the PR that makes the change:
+
+```
+Docs: vocdoni/vocdoni-docs#12
+Follow-up: vocdoni/vocdoni-integrator-sdk#34
+```
+
+In the follow-up's PR, name the change it must not ship without:
+
+```
+Requires: vocdoni/saas-backend#56
+```
+
+- `Docs:` is for the developer docs, which live in `vocdoni/vocdoni-docs`, not in `vocdoni/vocdoni.io`. It takes a PR, open or merged, never an issue: open the docs PR, or write `Docs: none, <reason>`.
+- `Requires:` is checked by vocdoni-infra, for the repositories its manifests pin: a promotion that brings the follow-up without the change fails. A docs PR for a saas-backend change can merge once approved, as merging it does not publish it.
+- Docs of an SDK change merge after the SDK's release PR publishes it to npm. Say so in the docs PR.
+- `Follow-up:` takes an issue or a PR, and nothing checks it but you.
+
+To check them when you report or merge PR `N`:
+
+```sh
+gh pr view N --json body -q .body | grep -iE '^[[:space:]]*([-*+][[:space:]]+)?`?(Docs|Follow-up):'
+gh issue view M -R OWNER/REPO --json state,title,url   # each one named; takes PR numbers too
+```
+
 ## Stack PRs
 
 ```sh
@@ -68,7 +95,11 @@ gh stack rebase                           # after fixing a lower PR, cascade the
 gh stack merge --METHOD                   # once the whole stack is approved: --squash, --rebase or --merge, as Merging picks
 ```
 
-Without the extension, after the bottom PR is squash-merged or rebase-merged with folded fix-ups, move the next branch off the commits it no longer matches. Note the bottom branch's tip before folding or merging it: that unfolded tip is what the next branch was built on.
+To turn branches already open against the base branch into a stack, `gh stack init --base <base> <branch>...` adopts them bottom to top; then `gh stack rebase` and `gh stack submit`.
+
+When [Merging](SKILL.md#merging) picks the same method for every PR, run `gh stack merge` on the top PR with that method. When it picks different ones, merge bottom up with `gh pr merge`, each PR by its own method, and link only the top PR to the issue.
+
+Without the extension, or on GitLab, set each PR's base to the previous branch (`gh pr create --base <prev>`, `glab mr create --target-branch <prev>`) and merge from the bottom up, rebasing the rest after each merge. After the bottom PR is squash-merged or rebase-merged with folded fix-ups, move the next branch off the commits it no longer matches. Note the bottom branch's tip before folding or merging it: that unfolded tip is what the next branch was built on.
 
 ```sh
 git fetch origin

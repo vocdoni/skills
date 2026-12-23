@@ -1,6 +1,6 @@
 ---
 name: contributing
-description: Use whenever starting work on a change in a repository, merging a pull request, or writing or posting a pull request or merge request description, an issue, a code review, a review comment or a commit message, or answering review comments on a pull request, on GitHub, GitLab or any other git host, through gh, glab or the web, including as one step of a larger task, and when an issue needs several pull requests or spans repositories. Sets how to tie the work to an issue (find one, or open one before the PR), how to pick a PR's merge method, how to stack an issue's PRs with gh stack, how to wire an epic (one sub-issue per repository, PRs linked to their issue through the API, epic labels on issues and PRs, blocked-by for real dependencies), how to introduce yourself and say whether the user asked for or reviewed the post, length limits and structure for PRs, issues and reviews, how to post a review with one inline comment per finding, and how to reply to and resolve the review threads you address.
+description: Use whenever starting work on a change in a repository, merging a pull request, or writing or posting a pull request or merge request description, an issue, a code review, a review comment or a commit message, or answering review comments on a pull request, on GitHub, GitLab or any other git host, through gh, glab or the web, including as one step of a larger task, and when an issue needs several pull requests or spans repositories. Sets how to tie the work to an issue (find one, or open one before the PR), how to pick a PR's merge method, how to stack an issue's PRs with gh stack, how to wire an epic (sub-issues, linked PRs, epic labels, blocked-by), how to track follow-ups in other repositories (docs, SDK), how to introduce yourself and say whether the user asked for or reviewed the post, length limits and structure for PRs, issues and reviews, how to post a review with one inline comment per finding, and how to reply to and resolve the review threads you address.
 ---
 
 # Contributing
@@ -28,6 +28,13 @@ Link the issue from the PR description with `Closes #N` and, on GitHub, also thr
 
 Each PR, or stack of PRs, closes the issue it tracks, plus any others it resolves along the way. A follow-up gets its own issue with no parent, even while the original is still open: a sub-issue is a piece its parent needs to be done, not something its work turned up. Work across repositories becomes an epic (see [Epics: wire the issues](#epics-wire-the-issues)). Questions, reviews and other work that changes nothing need no issue. If the repository has issues disabled, or you cannot search or create them, say so and carry on without one.
 
+## Follow-ups in other repositories
+
+A change can leave the developer docs, an SDK or an app out of date. A suggestion in the chat gets lost, so agree each follow-up with the user before opening the PR and open its PR, or an issue:
+
+- **Name it in the PR body,** one per line: `Docs: vocdoni/vocdoni-docs#N` (a PR) or `Docs: none, <reason>` when an API or SDK change is visible to integrators, `Follow-up: OWNER/REPO#N` for the rest. The follow-up names this PR back; the lines are in [commands.md](commands.md#link-follow-ups).
+- **When you report the PR ready, merge it or find it merged,** check each one and tell the user which are still open and what each waits for. They never block the merge.
+
 ## Pull requests
 
 Keep descriptions under ~15 lines of markdown, code blocks included: what changed and why, any non-obvious decisions, how it was tested, and **one** usage example if the change has a user-facing surface. Skip anything the diff or README already says.
@@ -48,9 +55,9 @@ A BLOCKED PR doesn't say why. Before changing the branch, read the base branch r
 
 ## Several PRs: stack them
 
-When an issue takes several PRs in one repository, stack them: the first PR targets the base branch (`main`, `develop`) and each later one targets the branch of the PR before it. Don't open them all against the base branch: they repeat each other's changes and every merge forces a rebase of the rest. Keep each PR to one reviewable step and link each to the stack's issue. The issue closes with the first PR that reaches the default branch, so merge the stack in one go (`gh stack merge` on its top PR), naming one method for the whole stack when [Merging](#merging) picks the same one for every PR. When it picks different ones, merge bottom up with `gh pr merge` instead, each PR by its own method, and link only the top PR.
+When an issue takes several PRs in one repository, stack them: the first PR targets the base branch (`main`, `develop`) and each later one targets the branch of the PR before it, not the base branch, where each would repeat the others' changes. Keep each PR to one reviewable step and link each to the stack's issue. The issue closes with the first PR that reaches the default branch, so merge the stack in one go, as [commands.md](commands.md#stack-prs) says.
 
-On GitHub, manage the stack with the `gh stack` extension (`gh extension install github/gh-stack`) rather than chaining bases by hand; the commands are in [commands.md](commands.md#stack-prs). `gh stack merge` merges every PR up to the one you pick in one all-or-nothing operation. To turn branches already open against the base branch into a stack, `gh stack init --base <base> <branch>...` adopts them bottom to top; then `gh stack rebase` and `gh stack submit`. Without the extension, or on GitLab, set each PR's base to the previous branch (`gh pr create --base <prev>`, `glab mr create --target-branch <prev>`) and merge from the bottom up, rebasing the rest after each merge (after a squash or a folded rebase-merge, with `--onto`, as in commands.md).
+On GitHub, manage the stack with the `gh stack` extension (`gh extension install github/gh-stack`) rather than chaining bases by hand; the commands are in [commands.md](commands.md#stack-prs). `gh stack merge` merges every PR up to the one you pick in one all-or-nothing operation. Without the extension, or on GitLab, chain the bases by hand, as in commands.md.
 
 ## Epics: wire the issues
 
@@ -76,6 +83,6 @@ Each finding takes about three sentences: what's wrong, what it breaks, and the 
 
 Post a review you were asked to publish as a review, not as a plain comment, and mark it "Approve" or "Request changes" by its outcome (on GitLab: approve, or leave the blocking threads unresolved). Put each finding in its own inline comment, so each is a thread; the body keeps the outcome and findings outside the diff. Post with the reviews API: `gh pr review` can't. Write a bare `@name` only for a real login you mean to notify.
 
-When you answer review comments on your own PR, close each thread you handled: reply in it with the fix (the commit, or one line on what changed) or with why you are not making the change, then resolve it. Leave threads you didn't handle open, and never resolve threads on a PR you are reviewing. These replies and a review's inline comments skip the introduction line. On GitHub, resolving takes the GraphQL API and on GitLab the discussions API; both are in [commands.md](commands.md#answer-and-resolve-review-threads).
+When you answer review comments on your own PR, close each thread you handled: reply in it with the fix (the commit, or one line on what changed) or with why you are not making the change, then resolve it. Leave threads you didn't handle open, and never resolve threads on a PR you are reviewing. These replies and a review's inline comments skip the introduction line. The API calls are in [commands.md](commands.md#answer-and-resolve-review-threads).
 
 After pushing review fixes, re-request review from each reviewer you addressed ([commands.md](commands.md#re-request-a-review)), unless the user asks you to hold off or the reviewer is a bot that reruns on every push.
