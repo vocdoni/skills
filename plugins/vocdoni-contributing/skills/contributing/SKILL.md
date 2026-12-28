@@ -59,7 +59,7 @@ An epic tracks one change across several PRs, often in several repositories. The
 - **One sub-issue per repository (its PR or stack), opened there and attached directly to the epic.** The epic's progress counts only direct children, so don't nest sub-epics. A follow-up joins the epic, directly, only when the epic isn't done without it.
 - **Each PR closes its repository's sub-issue,** linked as [above](#track-the-work-in-an-issue).
 - **Label the epic, its sub-issues and their PRs `epic-<slug>`,** so a PR list filters by epic. Labels are per repository: create the same name and color in each one the epic touches, and give each epic its own color.
-- **Docs and QA are part of the epic:** an API change gets a `vocdoni/vocdoni.io` docs sub-issue and PR; a UI change, QA cases in its PR.
+- **Docs and QA are part of the epic:** an API change gets a `vocdoni/vocdoni-docs` docs sub-issue and PR; a UI change, QA cases in its PR.
 - **Mark "blocked by" only for a real dependency:** a piece that cannot be finished until another is merged or released (pinning a new proto version, adopting an SDK major). Release order is not a blocker; say it in the epic body.
 - **A project board doesn't inherit sub-issues:** add the epic, and a sub-issue only when the board needs its own card.
 
