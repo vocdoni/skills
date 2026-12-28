@@ -17,6 +17,7 @@ claude plugin install vocdoni-go@vocdoni
 claude plugin install vocdoni-sequencer@vocdoni
 claude plugin install vocdoni-internal-oauth@vocdoni
 claude plugin install vocdoni-ui-style@vocdoni
+claude plugin install vocdoni-i18n@vocdoni
 claude plugin install agentic-dev@vocdoni
 claude plugin install vocdoni-comments@vocdoni
 claude plugin install vocdoni-contributing@vocdoni
@@ -112,6 +113,12 @@ This is a **remote plugin**: the skill lives in the [oauth repo][oauth], next to
 | ------------------ | -------------- |
 | `vocdoni-ui-style` | Build UIs that look and behave like Vocdoni's products, in its two visual modes: **editorial** (vocdoni.io: cream surfaces, warm ink, Fraunces serif headings, green accent, yellow eyebrow dot) for marketing, landing and docs pages, and **product** (vocdoni-app: white, Inter at light weights, monochrome or white-label accent) for dashboards, voting pages and admin tools. Ships tokens for Tailwind v4 + shadcn/ui, Chakra UI v3 and plain CSS, React components, logo files, reference screenshots, runnable HTML examples (landing, voting flow, dashboard, sign-in, vote builder, transactional email), worked React recipes, step-by-step UX flows for voting, vote building and onboarding, specs for docs sites and result PDFs, copy rules, and a brand style checker (`scripts/check-style.mjs`). |
 
+### 🌐 `vocdoni-i18n` — translation context per language
+
+| Skill          | What it covers |
+| -------------- | -------------- |
+| `vocdoni-i18n` | What a translation of Vocdoni copy says and how it reads, in any project (the Vocdoni app, SDK components, websites, emails, docs). One reference per language, read on demand, for Catalan, German, Greek, Spanish, Basque, French, Hindi, Italian, Portuguese and Brazilian Portuguese: target variant and form of address, the glossary of voting terms (census, voter, anonymous vs private vote vs ballot secrecy, wallet), grammar and spelling notes, plural categories, number formats and quotation marks. The rules every language shares sit in the skill itself: what is never translated (placeholders, tags, product names), how place and brand names are handled, how a project's own glossary takes precedence, and what to do for a language with no reference yet. How a project extracts keys, where its locale files live and which checks it runs stay with that project. |
+
 ### 🧭 `agentic-dev` — subagent-driven development with independent audits
 
 | Skill                  | What it covers |
@@ -174,6 +181,7 @@ claude plugin install vocdoni-go@vocdoni
 claude plugin install vocdoni-sequencer@vocdoni
 claude plugin install vocdoni-internal-oauth@vocdoni
 claude plugin install vocdoni-ui-style@vocdoni
+claude plugin install vocdoni-i18n@vocdoni
 claude plugin install agentic-dev@vocdoni
 claude plugin install vocdoni-comments@vocdoni
 claude plugin install vocdoni-contributing@vocdoni
@@ -225,6 +233,7 @@ npx @vocdoni/skills install --plugin integrator-sdk   # remote plugin, cloned on
 npx @vocdoni/skills install --plugin davinci-sdk      # remote plugin, cloned on demand; full name (no vocdoni- prefix)
 npx @vocdoni/skills install --plugin agentic-dev        # skill only; the SessionStart hook is Claude Code plugin-only
 npx @vocdoni/skills install --plugin ui-style           # 'ui-style' → 'vocdoni-ui-style'
+npx @vocdoni/skills install --plugin i18n               # 'i18n' → 'vocdoni-i18n'
 npx @vocdoni/skills install --plugin comments           # 'comments' → 'vocdoni-comments'; skill only, the hooks are Claude Code plugin-only
 npx @vocdoni/skills install --plugin contributing       # 'contributing' → 'vocdoni-contributing'; skill only, the hooks are Claude Code plugin-only
 
@@ -269,6 +278,7 @@ claude plugin update vocdoni-go@vocdoni
 claude plugin update vocdoni-sequencer@vocdoni
 claude plugin update vocdoni-internal-oauth@vocdoni
 claude plugin update vocdoni-ui-style@vocdoni
+claude plugin update vocdoni-i18n@vocdoni
 claude plugin update agentic-dev@vocdoni
 claude plugin update vocdoni-comments@vocdoni
 claude plugin update vocdoni-contributing@vocdoni
@@ -320,6 +330,8 @@ Copy the skill directories again over the old ones, or `git pull` if you symlink
 │   ├── vocdoni-ballot-protocol/        # the Vochain's ballot and results model
 │   │   └── …
 │   ├── vocdoni-ui-style/              # skill + tokens, components, logos, examples
+│   │   └── …
+│   ├── vocdoni-i18n/                   # skill + one translation reference per language
 │   │   └── …
 │   ├── agentic-dev/                    # skill + SessionStart hook (hooks/)
 │   │   └── …

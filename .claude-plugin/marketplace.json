@@ -39,6 +39,16 @@
       "homepage": "https://github.com/vocdoni/skills"
     },
     {
+      "name": "vocdoni-i18n",
+      "source": "./plugins/vocdoni-i18n",
+      "description": "Translation context for Vocdoni copy in any project: tone, form of address, glossary, what is never translated, plurals and number style, per language (ca, de, el, es, eu, fr, hi, it, pt, pt-br).",
+      "version": "0.1.0",
+      "category": "design",
+      "tags": ["vocdoni", "i18n", "l10n", "translation", "localization", "glossary", "i18next"],
+      "license": "AGPL-3.0-or-later",
+      "homepage": "https://github.com/vocdoni/skills"
+    },
+    {
       "name": "agentic-dev",
       "source": "./plugins/agentic-dev",
       "description": "Run non-trivial engineering work as a controlled delivery: sized work, audited spec and plan, subagents implementing task by task, every diff reviewed, a strict gate audit before merge, and releases only on the owner's OK. A SessionStart hook makes the model load it without being asked.",

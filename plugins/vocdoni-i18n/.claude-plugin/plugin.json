@@ -1,0 +1,23 @@
+{
+  "name": "vocdoni-i18n",
+  "version": "0.1.0",
+  "description": "The translation context for Vocdoni copy in any project: one reference per language (Catalan, German, Greek, Spanish, Basque, French, Hindi, Italian, Portuguese and Brazilian Portuguese) with its target variant and form of address, the glossary of voting terms (census, voter, anonymous vs private vote vs ballot secrecy, wallet), grammar and spelling notes, plural categories, number formats and quotation marks, plus the rules every language shares: what is never translated (placeholders, tags, product names), how names are handled, how a project's own glossary takes precedence, and what to do for a language with no reference yet. It complements a project's own translation workflow, which keeps key extraction, file layout and checks.",
+  "author": {
+    "name": "Vocdoni",
+    "url": "https://vocdoni.io"
+  },
+  "homepage": "https://github.com/vocdoni/skills",
+  "repository": "https://github.com/vocdoni/skills",
+  "license": "AGPL-3.0-or-later",
+  "keywords": [
+    "claude-code",
+    "skills",
+    "vocdoni",
+    "i18n",
+    "l10n",
+    "translation",
+    "localization",
+    "glossary",
+    "i18next"
+  ]
+}
