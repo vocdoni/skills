@@ -16,12 +16,13 @@ Use the standard zu address (zuk, zuri, zure); never hika (hi). Target standard 
 | weighted voting | ponderatutako botazioa | |
 | approval voting | onarpen-bozketa | |
 | anonymous voting | bozketa anonimoa / boto anonimoa | Use "anonimoa" for the anonymity mode, as the Vocdoni app's anonymity strings do; "sekretua" means ballot secrecy, which the private mode also has, so it would blur the two |
+| ballot secrecy / secret vote | botoaren sekretua / boto sekretua | **Distinct concept: do not conflate with anonymity.** Secrecy means the ballot content stays hidden; anonymity means a vote can't be linked to a voter |
 | private vote / pseudonymous | boto pribatua / sasizena | The default mode, opposite the anonymous one: the ballot carries a one-time code instead of a name, but platform records could still connect it to a member. Never translate it with the term used for anonymous voting, nor with one for ballot secrecy |
 | explorer | Explorer | Keep in English — common in blockchain UIs |
 | wallet (prepaid credit balance) | wallet | Keep in English, so it is not confused with a crypto wallet |
 | overwrite vote / correct vote | botoa aldatu / botoa zuzendu | Prefer "aldatu" for buttons, "zuzendu" for descriptions |
 | abstain | abstenitu | |
-| census size | erroldeko tamaina | |
+| census size | erroldaren tamaina | |
 | transaction | transakzioa | Technical term in common use — keep |
 | dashboard | Dashboard | Keep in English |
 | account | kontua | |
@@ -56,7 +57,7 @@ CLDR categories: `one` and `other`, the same two forms as English.
 
 ## Numbers and punctuation
 
-- Decimal separator: comma (e.g. "77,12%").
+- Decimal separator: comma (e.g. "% 77,12").
 - Thousands separator: dot (e.g. "6.349", "6.723").
-- Percent: no space before "%" (e.g. "77,12%", "90%").
+- Percent: the sign goes first, followed by a space (e.g. "% 77,12", "% 90").
 - Quotation marks: use guillemets «…» consistently for quoted text inside strings. Do not mix straight ("), curly and guillemets.

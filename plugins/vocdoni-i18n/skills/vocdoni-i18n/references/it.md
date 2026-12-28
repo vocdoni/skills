@@ -7,7 +7,7 @@ Use informal address (tu, ti, tuo/tua) throughout — this is the standard regis
 | English | Italian | Notes |
 |---|---|---|
 | election / voting process | elezione / processo di voto | Use consistently — don't drift to a bare "votazione" for the process |
-| census | censimento | This is the term used consistently throughout the Vocdoni app's translations ("Non sei nel censimento", "Cerca nel censimento…"). Keep "censimento" — do not switch to "lista elettorale" |
+| census | censimento | This is the term used consistently throughout the Vocdoni app's translations ("Non sei nel censimento", "Cerca nel censimento…"). Keep "censimento" — do not switch to "lista elettorale". It also means a population census: a deliberate exception to the rule in `SKILL.md`, kept because the product already uses it |
 | label | etichetta | A name a member can carry, to group members (not a census) |
 | quick list | lista rapida | A ready-made filter of the members list, built from each member's data |
 | organization | organizzazione | |

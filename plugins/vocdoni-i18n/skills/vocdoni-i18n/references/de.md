@@ -16,13 +16,14 @@ Use informal address (du, dir, dein) throughout. Target DACH German (neutral sta
 | weighted voting | Gewichtete Abstimmung | |
 | approval voting | Zustimmungsabstimmung | |
 | anonymous voting | Anonyme Abstimmung / anonyme Stimmabgabe | Use "anonym" for the anonymity mode, as the Vocdoni app's anonymity strings do; "geheim" means ballot secrecy, which the private mode also has, so it would blur the two |
+| ballot secrecy / secret vote | Stimmgeheimnis / geheime Stimmabgabe | **Distinct concept: do not conflate with anonymity.** Secrecy means the ballot content stays hidden; anonymity means a vote can't be linked to a voter |
 | private vote / pseudonymous | private Stimmabgabe / pseudonym | The default mode, opposite the anonymous one: the ballot carries a one-time code instead of a name, but platform records could still connect it to a member. Never translate it with the term used for anonymous voting, nor with one for ballot secrecy |
 | explorer | Explorer | Keep in English — common in blockchain UIs |
 | wallet (prepaid credit balance) | Wallet | Keep in English, so it is not confused with a crypto wallet; neuter: das Wallet |
 | open source | Open Source | Keep in English, capitalized as a German noun — do not translate (not "quelloffen") |
 | overwrite vote / correct vote | Stimme ändern / Stimme korrigieren | Prefer "ändern" for buttons, "korrigieren" for descriptions |
 | abstain | Enthalten | As in "sich enthalten" |
-| census size | Teilnehmerzahl | Avoid "Zensus" |
+| census size | Teilnehmerzahl | Avoid "Zensus". Where it could read as turnout, write "berechtigte Teilnehmende" |
 | transaction | Transaktion | Latin origin but universally understood in digital contexts — keep |
 | dashboard | Dashboard | Keep in English |
 | account | Konto | Not "Account" |

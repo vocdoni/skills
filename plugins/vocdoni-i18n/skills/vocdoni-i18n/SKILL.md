@@ -7,7 +7,7 @@ description: 'Gives the per-language translation context for Vocdoni copy: tone 
 
 Before translating, writing or reviewing text in a language, read that language's file in `references/` in full, glossary included. Then apply the common rules below.
 
-The reference holds what is specific to the language: register, glossary, grammar, plural categories, number and quote style. This file holds what every language shares. A translation that skips the reference picks plausible terms that are wrong here: the word for "census" that means a population count, or "anonymous" for a vote that is only private.
+The reference holds what is specific to the language: register, glossary, grammar, plural categories, number and quote style. This file holds what every language shares. A translation that skips the reference picks plausible terms that are wrong here: a word for "census" that readers take as a population count, or "anonymous" for a vote that is only private.
 
 ## Languages
 
@@ -42,20 +42,20 @@ English is the source language and has no file. Its terms are the table under "C
 **Never translate or modify:**
 
 - Interpolation placeholders of whatever library the project uses (`{{ name }}`, `{{name}}`, `{name}`, `%s`). Copy them exactly, spacing included.
-- Markup and component tags, numbered (`<0>`, `<1>`) or named (`<b>`, `<span>`, `<termsLink>`), with their closing counterparts. Keep their order and nesting, and translate only the text between them.
+- Markup and component tags, numbered (`<0>`, `<1>`) or named (`<b>`, `<span>`, `<termsLink>`), with their closing counterparts. Keep their nesting and translate only the text between them. Tags may change order when the sentence needs it.
 - `\n` newline sequences.
 - **Vocdoni**, the **VOC** token, the **DAVINCI** protocol, and the product names, kept exactly as in English and never reordered: **Vocdoni app**, **Vocdoni Petitions**, **Vocdoni Passport**, **Vocdoni SDK**, **Vocdoni Global**, **Vocdoni Association**.
 - Format tokens (date-fns `PPpp`, ICU skeletons, strftime patterns). They are not human-readable text.
 
 **Names.** A place name (country, region, city) takes its established form in the target language when one exists. Each reference gives examples. Keep the original spelling when there is none, as for small towns such as Bellpuig. Organization, movement and brand names are not translated, even when they contain a place name: the movement "New Belarus" stays "New Belarus" while the country Belarus takes its local form. When unsure whether a name is a place or a brand, keep the original.
 
-**Plurals.** Write every CLDR plural category the language has; each reference lists them. In i18next they are key suffixes such as `_one`, `_few`, `_many` and `_other`. Never leave a form empty: depending on the project it renders blank or falls back to English. In the references that list `many`, it only marks large round numbers and takes the `other` text; in languages such as Polish, Russian or Arabic it is a form of its own and needs its own translation. Where `one` includes 0, the form must read well for zero, so never hardcode "1" in it.
+**Plurals.** Write every CLDR plural category the language has; each reference lists them. In i18next they are key suffixes such as `_one`, `_few`, `_many` and `_other`. Never leave a form empty: depending on the project it renders blank or falls back to English. In the references that list `many`, it only marks large round numbers and takes the `other` text; in languages such as Polish, Russian or Arabic it is a form of its own and needs its own translation. In a gettext `.po` file, fill exactly the forms its `Plural-Forms` header declares: with `nplurals=2`, a third form breaks the file. Where `one` includes 0, the form must read well for zero, so never hardcode "1" in it.
 
 **Length.** Translations usually run longer than English. Keep buttons and labels short, and report a string that will not fit instead of abbreviating it.
 
 ## Concepts
 
-The glossaries translate these terms. Know what each one means before choosing a word for it.
+Know what each term means before choosing a word for it. A glossary may have no row for one of them, or fold it into another ("election / voting process"). Then use the word the project already has for that meaning, or ask.
 
 | English | Means |
 | --- | --- |
@@ -74,9 +74,11 @@ Three privacy promises never share a word, in any language:
 | --- | --- |
 | anonymous vote | No record links a ballot to the voter who cast it |
 | private vote, pseudonymous | The default mode: the ballot carries a one-time code instead of a name, but platform records could still connect it to a member |
-| ballot secrecy, hidden until the end | What a ballot says, or the results, stay hidden |
+| ballot secrecy | What a ballot says stays hidden |
 
 Translate each with its own glossary term. Using the word for one where the source says another changes what the product promises.
+
+"Hidden until the end" is a results setting, not one of these promises: the results stay hidden until the vote ends. Use the language's plain word for "hidden", never its word for "secret" or "anonymous".
 
 ## A language with no reference
 

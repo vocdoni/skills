@@ -18,6 +18,7 @@ Address the user with formal **vous / votre** throughout — in French this is t
 | weighted voting | vote pondéré | |
 | approval voting | vote par approbation | |
 | anonymous voting | vote anonyme | Prefer "vote anonyme" over "vote secret" for accuracy |
+| ballot secrecy / secret vote | secret du vote / vote secret | **Distinct concept: do not conflate with anonymity.** Secrecy means the ballot content stays hidden; anonymity means a vote can't be linked to a voter |
 | private vote / pseudonymous | vote privé / pseudonyme | The default mode, opposite the anonymous one: the ballot carries a one-time code instead of a name, but platform records could still connect it to a member. Never use "anonyme" (that is the other mode) nor "secret" (that is ballot secrecy) |
 | explorer | Explorer | Keep in English — common in blockchain UIs |
 | wallet (prepaid credit balance) | wallet | Keep in English, so it is not confused with a crypto wallet |

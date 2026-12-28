@@ -55,7 +55,7 @@ Catalan nouns have grammatical gender. Articles, adjectives, and past participle
 
 ### Apostrophe and contractions
 Catalan elides articles and prepositions before vowels — these are mandatory:
-- el/la + vowel → l' ("l'organització", "l'elecció")
+- el/la + vowel → l' ("l'organització", "l'elecció"), except feminine "la" before unstressed i or u, with or without h ("la identitat", "la importació", "la humanitat")
 - de + el → del, de + els → dels; a + el → al, a + els → als
 - "de" → "d'" before a vowel ("d'aquest procés")
 - Do not leave unelided forms (e.g. "de el" or "la elecció" are incorrect).

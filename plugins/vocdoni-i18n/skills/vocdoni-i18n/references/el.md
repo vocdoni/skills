@@ -58,7 +58,7 @@ Greek nouns have grammatical gender (masculine, feminine, neuter) and decline by
 - Watch for adjectives and articles in UI messages that describe nouns — ensure agreement in both gender and case.
 
 ### Accents (τόνοι)
-Modern Greek is monotonic — every multisyllabic word carries exactly one acute accent (τόνος) on the stressed syllable: "ψηφοφορία", "οργανισμός", "αποτελέσματα". Do not omit it and do not use polytonic diacritics.
+Modern Greek is monotonic — every multisyllabic word carries exactly one acute accent (τόνος) on the stressed syllable: "ψηφοφορία", "οργανισμός", "αποτελέσματα". Do not omit it and do not use polytonic diacritics. A word stressed on the third syllable from the end takes a second accent on its last syllable before an enclitic such as "σας": "ο κωδικός πρόσβασής σας".
 
 ### Final sigma
 Use the final form "ς" only at the end of a word; use "σ" elsewhere ("ψήφος", "συναλλαγής").
