@@ -80,6 +80,10 @@ name = "vocdoni-ui-style"
 marketplace = "vocdoni"
 
 [[plugin]]
+name = "vocdoni-i18n"
+marketplace = "vocdoni"
+
+[[plugin]]
 name = "vocdoni-ballot-protocol"
 marketplace = "vocdoni"
 
