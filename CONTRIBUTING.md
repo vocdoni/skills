@@ -195,6 +195,6 @@ npx changeset status   # exits 1 if shipped files changed without a changeset
 The workflow publishes with npm [trusted publishing](https://docs.npmjs.com/trusted-publishers) (OIDC), so there is no npm token in the repo. npm only lets you add a trusted publisher to a package that already exists, so the first version is published by hand, before the workflow is first merged to `main`:
 
 1. A member of the `@vocdoni` npm org publishes `0.1.0` from a clean checkout of `main`: `npm publish --access public`.
-2. On npmjs.com, open the package's **Settings → Trusted publishing**, choose **GitHub Actions** and enter organization `vocdoni`, repository `skills`, workflow filename `release.yml`. Allow it to publish with `npm publish`.
+2. On npmjs.com, open the package's **Settings → Trusted publishing**, choose **GitHub Actions** and enter organization `vocdoni`, repository `skills`, workflow filename `release.yml` and environment `npm`. That GitHub environment only accepts `main`, so npm refuses a publish from any other branch. Allow it to publish with `npm publish`.
 3. On GitHub, open **Settings → Actions → General** and enable **Allow GitHub Actions to create and approve pull requests**. Without it the release PR cannot be opened.
 4. The next version ships when the first release PR is merged. A new trusted publisher must complete a publish within 2 days, or it has to be created again.
