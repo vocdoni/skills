@@ -30,7 +30,7 @@ it without this process.
 |---|---|---|---|
 | **Spike** | Throwaway exploration, prototype, measuring something once | Explore → do it (directly or with one subagent) → report findings. No spec, plan or audits, and nothing merges to `main`. | 1 subagent dispatch |
 | **Bounded** | One subsystem, small enough for one implementer per repo, no change to a public interface or persisted format | Every phase except those marked † or ‡ in section 3. A short spec and plan share one document, with one task per repo. | about 5 dispatches, 1 audit |
-| **Architectural** | Several subsystems or repos, a public API, wire format, schema, security-sensitive path, deployment or irreversible step | The full lifecycle. The pre-flight audit (‡) runs only for the risky work phase 5 names. | about 15 dispatches, 2 audits (3 with the pre-flight) |
+| **Architectural** | Several subsystems or repos, a public API, wire format, schema, security-sensitive path, payments, voting or ballot logic, deployment or irreversible step | The full lifecycle. The pre-flight audit (‡) runs only for the risky work phase 5 names. | about 15 dispatches, 2 audits (3 with the pre-flight) |
 
 If the work spans several subsystems, split it into sub-projects. Each gets its own spec, plan
 and audits, and they are delivered in order of dependency. When the class is unclear, choose
@@ -77,7 +77,7 @@ work from your review.
 
 `init-workspace.sh` copies this checklist into the ledger (see section 6). Tick items off as you
 go. Phases marked † are skipped for Bounded work. The phase marked ‡ runs only for cryptography,
-auth, migrations or irreversible steps.
+auth, payments, voting or ballot logic, migrations or irreversible steps.
 
 ```
 - [ ] 1. Explore and brainstorm; class stated to the owner; model roles resolved
@@ -138,7 +138,8 @@ from the base commit named in the plan header (`git switch -c <branch> <base>`),
 base SHAs in the ledger header.
 
 **5. Pre-flight audit ‡.** Only when the plan touches cryptography, authentication or
-authorization, a data migration or an irreversible step; otherwise tick it as `n/a` and go on.
+authorization, payments, voting or ballot logic, a data migration or an irreversible step;
+otherwise tick it as `n/a` and go on.
 Dispatch the auditor with the pre-flight prompt. It returns a conflict table (task pairs that share
 files or interfaces, and whether each task is consistent with itself) plus findings, each with a
 verbatim correction. Turn every finding into a **ruling** in the ledger, assigned to the task that

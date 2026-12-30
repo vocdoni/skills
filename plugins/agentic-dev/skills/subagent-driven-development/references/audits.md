@@ -90,8 +90,8 @@ Reply in under 8 lines: verdict, counts by severity, report path.
 
 ## B. Plan pre-flight audit
 
-Only for plans that touch cryptography, authentication or authorization, a data migration or an
-irreversible step (SKILL.md phase 5).
+Only for plans that touch cryptography, authentication or authorization, payments, voting or
+ballot logic, a data migration or an irreversible step (SKILL.md phase 5).
 
 ```
 You are a strict pre-flight auditor of an implementation plan, run before any code is written.

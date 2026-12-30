@@ -63,7 +63,7 @@ Created: $(date +%F)
 - [ ] 7. Tasks executed and each one reviewed by the controller
 - [ ] 8. Full build and suite green; gate audit; fixes re-reviewed
 - [ ] 9. Owner OK; merged; released
-(† = skipped for Bounded work; ‡ = only for cryptography, auth, migrations or irreversible steps)
+(† = skipped for Bounded work; ‡ = only for cryptography, auth, payments, voting or ballot logic, migrations or irreversible steps)
 
 ## Log
 EOF
