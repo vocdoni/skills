@@ -23,14 +23,6 @@ as the next section says.
 | a normal plan task: multi-file, some integration judgement | standard model |
 | concurrency, soundness, cryptography, a security path, or a fix after a Critical finding | strong model |
 
-When a patch file is present in the brief, the model role reflects what the implementer does with
-it, not the task's original complexity:
-
-| Patch situation | Model role |
-|---|---|
-| patch applies cleanly and tests pass | fast model |
-| patch does not apply or tests fail; implementer adapts minimally | standard model |
-
 When in doubt, pick the cheaper model role and let the escalation ladder catch failures. The
 exception is security-sensitive code, which starts at the strong model.
 
@@ -103,29 +95,23 @@ Constraints:
 - Never print, log or commit secrets, keys, tokens or full credentialed URLs.
 - Do not touch untracked files you did not create; they belong to the owner.
 - Kill every process you start before you finish.
-- Gated or ignored tests must actually run: check the output for skip lines.
+- When you run a test, check the output for skip lines: gated or ignored tests must actually run.
 <project constraints block, see below>
 
-If the brief names a `Patch:` file, apply it first: `git am -3 <patch>`. `git am` creates the
-task's commit with the drafter's message, so there is no separate commit step. Run the task's
-tests. If they pass, you are done. If the patch does not apply, resolve the conflict and finish
-with `git am --continue`. If tests fail, adapt the code minimally and fold the fix into the same
-commit with `git commit --amend -- <paths>`. Rulings in the "Rulings for this task" section
-override the patch: amend the commit the same way to satisfy the ruling. Record every deviation
-in your report. If the brief carries no patch, follow the task's code as written.
+The brief gives files, signatures, behaviour and tests, and full code only where the exact shape
+matters. Write the rest yourself, following the surrounding code. Where the brief does give code,
+keep its shape; if it does not fit the real tree, adapt it minimally and record the deviation in
+your report. If an interface that other tasks rely on would have to change, stop and reply
+NEEDS_CONTEXT with the reason. Do not redesign.
 
-If the brief's code doesn't compile against the real tree, adapt it minimally and record the
-deviation in your report. If an interface that other tasks rely on would have to change, stop
-and reply NEEDS_CONTEXT with the reason. Do not redesign.
-
-When a patch from an earlier task was modified during fix rounds after that task closed, later
-patches may not apply cleanly. `git am -3` resolves most such conflicts; when it cannot, adapt
-as above and report the deviation so the controller can update the plan.
+Run only the checks the brief names. Do not run full builds or test suites: the controller runs
+them once, when every task is in. Your commit may leave the branch not building if a later task
+completes it; say so in your report.
 
 You do not dispatch subagents.
 
 Write your full report to <workspace>/task-<N>-report.md (format below). Your reply to me is
-under 12 lines: status, commit SHAs, a one-line test summary, concerns, and the report path.
+under 12 lines: status, commit SHAs, a one-line check summary, concerns, and the report path.
 Status is one of: DONE | DONE_WITH_CONCERNS | NEEDS_CONTEXT | BLOCKED.
 ```
 
@@ -149,9 +135,9 @@ Status: DONE | DONE_WITH_CONCERNS | NEEDS_CONTEXT | BLOCKED
 Commits: <sha> <title>, ...
 ## What changed
 <files and the reason for each, 1 line per file>
-## TDD evidence
-<the failing test before the change (name and failure line), then passing after>
-## Test output (tail)
+## Tests written
+<each test and what it proves; say which ones you have not run>
+## Check output (tail)
 <exact commands and the last lines of output, including counts and any skip lines>
 ## Deviations from the brief
 <each one with the reason, or "none">
@@ -189,7 +175,7 @@ parts yourself.
 Review the diff for Task <N> of <plan>. You are read-only and do not dispatch subagents.
 Brief: <workspace>/task-<N>-brief.md   Diff: git -C <repo> diff <base>..<sha>
 Check: the brief's requirements are all met and nothing extra was added; the rulings were
-applied; the Global Constraints were respected; the tests test behaviour and really ran; there
-are no debug leftovers. Write findings (Critical/Important/Minor, file:line, fix) to
-<workspace>/task-<N>-review.md. Reply in under 8 lines.
+applied; the Global Constraints were respected; the tests test behaviour; there are no debug
+leftovers. The full suite runs later, so tests not run yet are not a finding. Write findings
+(Critical/Important/Minor, file:line, fix) to <workspace>/task-<N>-review.md. Reply in under 8 lines.
 ```

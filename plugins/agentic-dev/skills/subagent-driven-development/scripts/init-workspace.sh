@@ -58,12 +58,12 @@ Created: $(date +%F)
 - [ ] 2. Spec written and committed (Bounded: short spec inline at the top of the plan)
 - [ ] 3. Spec audit folded in; owner approved the spec †
 - [ ] 4. Plan drafted against the real code and committed; feature branch(es) created from the recorded base
-- [ ] 5. Pre-flight audit turned into rulings †
+- [ ] 5. Pre-flight audit turned into rulings ‡
 - [ ] 6. Owner reviewed the plan
 - [ ] 7. Tasks executed and each one reviewed by the controller
-- [ ] 8. Full suite green; gate audit; fixes re-reviewed
+- [ ] 8. Full build and suite green; gate audit; fixes re-reviewed
 - [ ] 9. Owner OK; merged; released
-(† = skipped for Bounded work)
+(† = skipped for Bounded work; ‡ = only for cryptography, auth, payments, voting or ballot logic, migrations or irreversible steps)
 
 ## Log
 EOF
