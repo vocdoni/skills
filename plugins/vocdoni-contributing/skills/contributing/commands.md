@@ -61,6 +61,7 @@ gh api graphql -F issue=I_xxx -F pr=PR_xxx -f query='
 ## Stack PRs
 
 ```sh
+gh extension install github/gh-stack      # once
 gh stack init --base develop 58-1-api     # first branch, on the base branch
 gh stack add 58-2-ui                      # each next branch, on top of the last
 gh stack submit                           # push all, open or retarget the PRs, link them as a stack
