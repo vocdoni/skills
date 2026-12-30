@@ -37,6 +37,7 @@ jobs:
   release:
     name: Version or publish
     runs-on: ubuntu-latest
+    environment: npm         ## accepts only `main`
     permissions:
       contents: write        ## push the release commit and tags
       pull-requests: write   ## open or update the release PR
