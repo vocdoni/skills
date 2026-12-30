@@ -1,5 +1,13 @@
 # @vocdoni/skills
 
+## 0.11.0
+
+### Minor Changes
+
+- [#130](https://github.com/vocdoni/skills/pull/130) [`cf147a2`](https://github.com/vocdoni/skills/commit/cf147a2458771360c6c4767983d371ca7a254773) Thanks [@altergui](https://github.com/altergui)! - `vocdoni-contributing` 0.11.0: docs and QA cases are part of an epic. An epic that changes what an API consumer can observe gets a developer docs sub-issue in `vocdoni/vocdoni-docs` with its own PR, and one that changes a UI adds manual QA cases in the UI's PR.
+
+- [#134](https://github.com/vocdoni/skills/pull/134) [`214490f`](https://github.com/vocdoni/skills/commit/214490f2ca723c0eecdfacf0dea063d3d9220bc2) Thanks [@elboletaire](https://github.com/elboletaire)! - Add the `vocdoni-i18n` plugin: the translation context for Vocdoni copy (tone, form of address, glossary, what is never translated, plurals, number and quote style) for ca, de, el, es, eu, fr, hi, it, pt and pt-br, moved out of vocdoni-app so any project can use it.
+
 ## 0.10.0
 
 ### Minor Changes
