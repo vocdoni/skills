@@ -1,6 +1,6 @@
 ---
 name: subagent-driven-development
-description: 'Runs engineering work that needs a plan as a controlled delivery. The main session sizes the work, designs it with the user, delegates implementation to subagents and reviews every diff. An auditor model reviews each spec, plan and branch before merge. Load it proactively, without being asked, when the work is long (many steps, several modules or repos, more than one session) or touches a critical component: authentication, authorization, secrets, payments, voting or ballot logic, cryptography, data migrations, wire formats or schemas, deployments or releases. That includes requests phrased as a question or a wish ("can X do Y?", "it would be nice to have...") whenever your answer would propose such a design. Also load it when the user mentions a spec, plan, subagents, an audit or a ledger, asks to resume delivery work, or the repo has a .delivery/ folder. Skip it for everything else, including multi-file changes in one module: do that work directly and say in one line that you took the light path.'
+description: 'Runs engineering work that needs a plan as a controlled delivery. The main session sizes the work, designs it with the user, delegates implementation to subagents and reviews every diff. An auditor model reviews each spec, risky plan and branch before merge. Load it proactively, without being asked, when the work is long (many steps, several modules or repos, more than one session) or touches a critical component: authentication, authorization, secrets, payments, voting or ballot logic, cryptography, data migrations, wire formats or schemas, deployments or releases. That includes requests phrased as a question or a wish ("can X do Y?", "it would be nice to have...") whenever your answer would propose such a design. Also load it when the user mentions a spec, plan, subagents, an audit or a ledger, asks to resume delivery work, or the repo has a .delivery/ folder. Skip it for everything else, including multi-file changes in one module: do that work directly and say in one line that you took the light path.'
 ---
 
 # Subagent-driven development
@@ -16,8 +16,7 @@ The pattern has three parts. Each fixes a known way long agentic work goes wrong
   code itself loses the overview after a few tasks and starts missing things in review.
 - **An independent strict auditor**, running on the strongest model available, catches what the author cannot see: specs that don't
   match the code, plans whose tasks conflict, branches that drifted from the spec. Audits happen
-  at the points where a mistake is cheapest to fix: before the plan, before execution and before
-  merge.
+  before the plan, before execution when the work is risky, and always before merge.
 - **A written ledger** lets the work survive context compaction, crashes and handovers.
 
 ## 1. Size the work first
@@ -30,8 +29,8 @@ it without this process.
 | Class | Typical shape | Phases that apply | Budget before you report and ask |
 |---|---|---|---|
 | **Spike** | Throwaway exploration, prototype, measuring something once | Explore → do it (directly or with one subagent) → report findings. No spec, plan or audits, and nothing merges to `main`. | 1 subagent dispatch |
-| **Bounded** | One subsystem, up to about 5 tasks, no change to a public interface or persisted format | Every phase except those marked † in section 3. The spec is a short section at the top of the plan. | about 8 dispatches, 1 audit |
-| **Architectural** | Several subsystems or repos, a public API, wire format, schema, security-sensitive path, deployment or irreversible step | The full lifecycle, including every audit. | about 25 dispatches, 3 audits |
+| **Bounded** | One subsystem, small enough for one implementer per repo, no change to a public interface or persisted format | Every phase except those marked † or ‡ in section 3. A short spec and plan share one document, with one task per repo. | about 5 dispatches, 1 audit |
+| **Architectural** | Several subsystems or repos, a public API, wire format, schema, security-sensitive path, deployment or irreversible step | The full lifecycle. The pre-flight audit (‡) runs only for the risky work phase 5 names. | about 15 dispatches, 2 audits (3 with the pre-flight) |
 
 If the work spans several subsystems, split it into sub-projects. Each gets its own spec, plan
 and audits, and they are delivered in order of dependency. When the class is unclear, choose
@@ -59,10 +58,10 @@ when to re-route a role to its fallback.
 | Role | Model role | Agent type | Use for |
 |---|---|---|---|
 | Controller | the session's own model | — | design with the owner, sizing, rulings, reviewing every diff, running gates, reports |
-| Auditor and consultant | auditor model | general-purpose | spec audits, plan pre-flight audits, gate audits, hard design questions |
+| Auditor and consultant | auditor model | general-purpose | spec audits, pre-flight audits of risky plans, gate audits, hard design questions |
 | Plan drafter | strong model | general-purpose | large implementation plans written against the real code |
 | Hard fixer | strong model | general-purpose | fixes after a Critical finding, subtle concurrency, soundness or security fixes, fix rounds 4–5 |
-| Implementer | standard model | general-purpose | one plan task at a time, multi-file integration |
+| Implementer | standard model | general-purpose | one plan task at a time (Bounded: all the work in one repo), multi-file integration |
 | Mechanical implementer | fast model | general-purpose | fully specified code to transcribe, vendoring, single-file edits, renames |
 | Code mapper | standard model | Explore | read-only maps of the code with `file:line`, before designing or planning |
 
@@ -77,17 +76,18 @@ work from your review.
 ## 3. Lifecycle
 
 `init-workspace.sh` copies this checklist into the ledger (see section 6). Tick items off as you
-go. Phases marked † are skipped for Bounded work.
+go. Phases marked † are skipped for Bounded work. The phase marked ‡ runs only for cryptography,
+auth, migrations or irreversible steps.
 
 ```
 - [ ] 1. Explore and brainstorm; class stated to the owner; model roles resolved
 - [ ] 2. Spec written and committed (Bounded: short spec inline at the top of the plan)
 - [ ] 3. Spec audit folded in; owner approved the spec †
 - [ ] 4. Plan drafted against the real code and committed; feature branch(es) created from the recorded base
-- [ ] 5. Pre-flight audit turned into rulings †
+- [ ] 5. Pre-flight audit turned into rulings ‡
 - [ ] 6. Owner reviewed the plan
 - [ ] 7. Tasks executed and each one reviewed by the controller
-- [ ] 8. Full suite green; gate audit; fixes re-reviewed
+- [ ] 8. Full build and suite green; gate audit; fixes re-reviewed
 - [ ] 9. Owner OK; merged; released
 ```
 
@@ -117,43 +117,51 @@ plan instead.
 commit. Then ask the owner to approve the written spec. **Do not start a plan before that
 approval.** A plan built on an unapproved spec gets rewritten.
 
-**4. Plan.** For anything over about 3 tasks, a Plan drafter subagent writes the plan from
-[templates/plan.md](templates/plan.md). Save it as `docs/plans/YYYY-MM-DD-<topic>-plan.md`, using
-the same date and topic as the spec (or the repo's existing plans folder). Because the names
-match, the spec and the plan share one workspace.
+**4. Plan.** Write it from [templates/plan.md](templates/plan.md) and save it as
+`docs/plans/YYYY-MM-DD-<topic>-plan.md`, using the same date and topic as the spec (or the repo's
+existing plans folder). Because the names match, the spec and the plan share one workspace. For
+Bounded work, write the short spec and plan yourself. For Architectural work over about 3 tasks, a
+Plan drafter subagent writes the plan.
 
-The plan has full code for each step, exact commands with expected output, Global Constraints,
-Review Focus, branch names with base commits, and a closing *Merge and release* section. The
-drafter's scratch is a git checkout of the plan's base commit: `git worktree add
-~/.cache/<project>/scratch/<topic> <base>` in the main repo, or a clone on the build host when
-builds must run remotely. The drafter runs every code block there, commits once per task with
-the task's commit message, and exports each commit with `git format-patch -1 --stdout >
-<repo>/.delivery/<topic>/patches/task-<N>.patch` into the main checkout. Patches are untracked
-and survive the job. The plan's code must match the patches exactly: the plan is what gets
-reviewed and audited, the patch is what gets applied. Keep the scratch until the delivery
-merges. Read the header, the constraints and the riskiest tasks yourself, then commit the plan.
-Then create the feature branch in every repo from the base commit named in the plan header
-(`git switch -c <branch> <base>`), and record the base SHAs in the ledger header.
+The plan says what to change precisely enough that nobody has to guess: files, names and
+signatures, behaviour, the tests to write and what each one proves. **It does not implement the
+work.** Full code appears only where the exact shape matters: wire formats, cryptography and
+migrations. The drafter reads the real code but builds and runs nothing: no scratch checkout, no
+compiled code blocks, no patches. Say so in its prompt. Some plan mistakes will then surface only
+during implementation. That costs less than implementing everything twice.
 
-**5. Pre-flight audit †.** Dispatch the auditor with the pre-flight prompt. It returns a conflict table
-(task pairs that share files or interfaces, and whether each task is consistent with itself)
-plus findings, each with a verbatim correction. Turn every finding into a **ruling** in the
-ledger, assigned to the task that owns the code. `task-brief.sh` then pastes the ruling into that
-task's brief.
+Prefer few, big tasks: a whole component or layer per task, merging any that one implementer would
+do back to back in the same files. The plan also has Global Constraints, Review Focus, branch names
+with base commits, and a closing *Merge and release* section. Read the header, the constraints and
+the riskiest tasks yourself, then commit the plan. Then create the feature branch in every repo
+from the base commit named in the plan header (`git switch -c <branch> <base>`), and record the
+base SHAs in the ledger header.
+
+**5. Pre-flight audit ‡.** Only when the plan touches cryptography, authentication or
+authorization, a data migration or an irreversible step; otherwise tick it as `n/a` and go on.
+Dispatch the auditor with the pre-flight prompt. It returns a conflict table (task pairs that share
+files or interfaces, and whether each task is consistent with itself) plus findings, each with a
+verbatim correction. Turn every finding into a **ruling** in the ledger, assigned to the task that
+owns the code. `task-brief.sh` then pastes the ruling into that task's brief.
 
 **6. Owner plan review.** Send the owner the plan path, the task list and any rulings that change
 the approved spec's intent. Wait for their OK before dispatching.
 
 **7. Execution.** Generate the briefs (section 6). Dispatch one implementer per task, using the
-prompt contract in [references/dispatch.md](references/dispatch.md). Tasks run one after another
-unless they touch disjoint repos or files (section 8). Review every diff yourself (section 7).
-For very large tasks you may first send the diff to a task-reviewer, but you still read the
-security-relevant parts yourself. Fix rounds follow the escalation ladder in `dispatch.md`.
+prompt contract in [references/dispatch.md](references/dispatch.md). Each task runs only the cheap
+checks its brief names (formatter, linter, type-check, a new test that runs in seconds). Do not run
+full builds or suites between tasks: a commit in the middle of the branch may not build, and only
+the final branch must. Tasks run one after another unless they touch disjoint repos or files
+(section 8). Review every diff yourself (section 7). For very large tasks you may first send the
+diff to a task-reviewer, but you still read the security-relevant parts yourself. Fix rounds follow
+the escalation ladder in `dispatch.md`.
 
-**8. Gate.** Run the full test suite of every repo touched yourself. Then dispatch the auditor's
-whole-branch gate audit. Send all the gate fixes as one fix dispatch (to the Hard fixer if any
-finding is Critical) and re-review them. If the fixer flags a load-bearing residual, it gets its
-own follow-up round in this session rather than a TODO.
+**8. Gate.** Run the full build and test suite of every repo touched yourself, once all its tasks
+are in. Send the failures as one fix dispatch and repeat until green. Then dispatch the auditor's
+whole-branch gate audit, which no class that merges skips. Send all the gate fixes as one fix
+dispatch (to the Hard fixer if any finding is Critical), re-review them and run the affected suites
+again. If the fixer flags a load-bearing residual, it gets its own follow-up round in this session
+rather than a TODO.
 
 **9. Merge and release.** Follow the plan's *Merge and release* section and the repo's release
 conventions (changelog, version bump, tag format). **Pushes, tags, publishing and deploys wait
@@ -167,13 +175,14 @@ For extra steps that apply to protocol changes, migrations, multi-repo work, dep
 benchmarks, read [references/work-types.md](references/work-types.md) once you know the work
 belongs to one of those types.
 
-If the `superpowers` plugin is installed, its brainstorming, writing-plans and
-verification-before-completion skills fit phases 1, 4 and 8. This skill's files, ledger and
-scripts still take precedence.
+If the `superpowers` plugin is installed, its brainstorming and
+verification-before-completion skills fit phases 1 and 8. Don't use its writing-plans skill for
+phase 4: it asks for full code in every step. This skill's files, ledger and scripts still take
+precedence.
 
 ## 4. The auditor is also your consultant
 
-Use the auditor for **judgement**, not for typing code. Besides the three audits, consult it when a
+Use the auditor for **judgement**, not for typing code. Besides the audits, consult it when a
 design question is hard: competing approaches, a soundness argument, a concurrency model, or a
 failure you can't explain after one honest attempt. The consult prompt is in `audits.md`.
 
@@ -234,8 +243,8 @@ formats and the recovery procedure are in [references/ledger.md](references/ledg
   loops, migrations.
 - Check that gated tests actually ran. Search the output for skip lines, `ignored`, `0 tests` and
   filtered suites.
-- Before you claim anything is complete, run the decisive tests yourself. Before the gate, also
-  run the full suite of every repo touched.
+- A task closes on its diff review and cheap checks. The delivery is complete only after you have
+  run the full build and suite of every repo touched yourself (phase 8).
 - Report outcomes faithfully. Show failures with their output, name any skipped step, and tell
   the owner about every deviation from the approved spec.
 

@@ -90,9 +90,14 @@ Reply in under 8 lines: verdict, counts by severity, report path.
 
 ## B. Plan pre-flight audit
 
+Only for plans that touch cryptography, authentication or authorization, a data migration or an
+irreversible step (SKILL.md phase 5).
+
 ```
 You are a strict pre-flight auditor of an implementation plan, run before any code is written.
 Assume implementers will follow the plan literally and cannot see this conversation.
+The plan gives files, signatures, behaviour and tests. It has full code only for wire formats,
+cryptography and migrations, so missing code elsewhere is not a finding; a decision left to guess is.
 
 Plan: <path>
 Approved spec: <path>
@@ -101,9 +106,9 @@ Repos: <paths> (base commit <sha> for each)
 Produce:
 1. Conflict table: every pair of tasks that touch the same file, symbol, interface, migration
    or config key. Columns: Task A | Task B | Shared thing | Conflict? | Required order or fix.
-2. Self-consistency of each task: its code compiles against the code as it will exist when the
-   task starts (after the earlier tasks), names and signatures match between tasks, the commands
-   and expected output are plausible, and its tests really exercise the change.
+2. Self-consistency of each task: the code it builds on exists or comes from an earlier task,
+   names and signatures match between tasks, any code it gives is correct, and its tests really
+   exercise the change. A commit in the middle may not build; the final branch must.
 3. Spec coverage: every spec requirement maps to a task and test, and no task does work the spec
    doesn't ask for.
 4. Global Constraints: each one is either respected by every task or the plan says why not.
@@ -138,6 +143,7 @@ Check:
    diffs.
 3. Global Constraints and repo conventions: secrets, logging of sensitive data, error handling
    on external input, blocking work on async executors, version or schema bumps, commit hygiene.
+   Only the final commit has to build.
 4. Tests: they test behaviour rather than implementation, the gated ones really ran, and no test
    was weakened to pass.
 5. Cross-repo consistency: shared types and formats, and dependency pins pointing at the right

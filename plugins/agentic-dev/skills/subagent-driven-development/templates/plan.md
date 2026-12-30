@@ -6,7 +6,8 @@ Spec: <path to approved spec, or "inline below" for Bounded work>
 Class: bounded | architectural
 Repos and branches: <repo path> → <branch> (base <sha>)   (one line per repo)
 
-<!-- Bounded work only: put a short spec here (problem, goals, non-goals, acceptance criteria). -->
+<!-- Bounded work only: put a short spec here (problem, goals, non-goals, acceptance criteria), and
+     write one task per repo below. Drop the task-order table when there is a single task. -->
 
 ## Global Constraints
 <!-- task-brief.sh copies this section into every brief. Keep it self-contained. -->
@@ -25,40 +26,28 @@ Repos and branches: <repo path> → <branch> (base <sha>)   (one line per repo)
 |---|---|---|---|
 
 ## Tasks
+<!-- Few, big tasks: a whole component or layer each. Do not implement the work here: no scratch
+     builds, no patches. Give full code only for wire formats, cryptography and migrations. -->
 
 ### Task 1: <title>
 Model: fast | standard | strong   Repo: <path>   Files: <exact paths>
-Goal: <one sentence, which acceptance criterion it serves>
-Patch: .delivery/<topic>/patches/task-1.patch
+Goal: <one sentence, which acceptance criteria it serves>
 
-Step 1: write the failing test
-```<lang>
-<full test code>
-```
-Run: `<exact command>`
-Expected: `<the failure line>`
+Changes:
+1. `<file>`: <what to add or change, with exact names and signatures, behaviour and error cases>
+2. ...
 
-Step 2: implement
-```<lang>
-<full code, or an exact diff>
-```
-Run: `<exact command>`
-Expected: `<the pass line with counts>`
-
-Step 3: commit
-`git commit -m "<type(scope): summary>" -- <paths>`
-
+Tests to write: `<test file>`: <each case and what it proves>
+Cheap checks: `<formatter, linter, type-check, or a new test that runs in seconds>`
+Commit: `git commit -m "<type(scope): summary>" -- <paths>`
 Interfaces this task provides to later tasks: <names and signatures>
 
 ### Task 2: <title>
-Model: fast | standard | strong   Repo: <path>   Files: <exact paths>
-Goal: <one sentence, which acceptance criterion it serves>
-Patch: .delivery/<topic>/patches/task-2.patch
 ...
 
 ## Merge and release
 <!-- Not copied into briefs; the controller executes this after the gate audit. -->
-1. Full suites: `<command per repo>` → expected `<counts>`
+1. Full build and suites, run once after the last task: `<commands per repo>`
 2. Merge order: <repo/branch → main, in dependency order>
 3. Release: <version bump, changelog, tag format>
 4. **Owner OK required before:** <push, tag, publish, deploy steps, listed individually>
